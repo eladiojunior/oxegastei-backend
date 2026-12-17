@@ -1,5 +1,5 @@
-﻿-- Criar um usuário de login no SQL Server
-CREATE LOGIN usergfin WITH PASSWORD = 'gfin@2024';
+-- Criar um usuário de login no SQL Server
+CREATE LOGIN usergfin WITH PASSWORD = 'CHANGE_ME_USE_A_STRONG_PASSWORD';
 
 -- Criar um usuário no banco de dados e atribuir o usuário de login
 USE DB_GFIN;

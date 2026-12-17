@@ -27,7 +27,7 @@ Os campos estão nas entities MongoDB. IDs escalares não criam chaves estrangei
 
 | Enum | Valores |
 |---|---|
-| Situação geral | 1 ativo; 2 inativo |
+| Situação geral do usuário | 1 ativo; 2 inativo; 3 em validação; 4 bloqueado |
 | Situação cartão | 1 ativo; 2 bloqueado; 3 cancelado |
 | Tipo lançamento | 1 despesa; 2 receita |
 | Forma de lançamento | Documento do usuário; tipo 1 despesa ou 2 receita e situação 1 ativa ou 2 inativa |
@@ -40,6 +40,8 @@ Formas de lançamento são documentos em `tb_forma_lancamento`, referenciados po
 O cadastro cria formas ativas particulares: despesa — Dinheiro, Cartão de Crédito/Débito, Boleto de Cobrança, Débito em Conta e Fatura; receita — Não Informado, Dinheiro, Transferência, Cheque e Crédito em Conta. Esses nomes reproduzem os antigos enums, inclusive Não Informado.
 
 Cria também naturezas ativas: despesa — Alimentação, Educação, Impostos e Taxas, Lazer, Moradia, Saúde, Transporte e Outros; receita — Salário, Investimento, Presente, Trabalho Extra e Outros. A descrição inicial é igual ao nome. Cada usuário recebe cópias próprias, que pode alterar.
+
+O cadastro permanece em validação até confirmar o e-mail. A ativação e os códigos de login expiram em 10 minutos e são armazenados como HMAC, com chave configurada por `GFIN_AUTH_CODE_HMAC_SECRET`. Três falhas de senha bloqueiam o usuário; um login por código válido reativa a conta e zera o contador.
 
 As gravações abrangem vários documentos e não são transacionais no MongoDB standalone. Se a inicialização falhar, o serviço tenta apagar os dados criados e o usuário, mas a limpeza também pode falhar; nesse caso pode ser necessária recuperação manual. A inicialização só ocorre em novos cadastros.
 

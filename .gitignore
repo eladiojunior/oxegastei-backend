@@ -39,5 +39,8 @@ nb-configuration.xml
 # Local environment
 .env
 
+# JWT signing keys are provisioned locally or mounted as runtime secrets.
+/secrets/
+
 # Plugin directory
 /.quarkus/cli/plugins/

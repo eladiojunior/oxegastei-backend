@@ -2,8 +2,9 @@
 <project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>br.com.devd2</groupId>
-  <artifactId>gfin-backend</artifactId>
+  <groupId>br.com.oxegastei.backend</groupId>
+  <artifactId>oxegastei-backend</artifactId>
+  <name>Oxegastei Backend</name>
   <version>1.0.0</version>
   <properties>
     <compiler-plugin.version>3.14.0</compiler-plugin.version>
@@ -28,6 +29,14 @@
     </dependencies>
   </dependencyManagement>
   <dependencies>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-config-yaml</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.quarkus</groupId>
+      <artifactId>quarkus-mailer</artifactId>
+    </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest</artifactId>

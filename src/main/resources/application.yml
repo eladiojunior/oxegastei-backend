@@ -1,0 +1,57 @@
+quarkus:
+  http:
+    port: ${QUARKUS_HTTP_PORT:8080}
+  mongodb:
+    connection-string: ${GFIN_MONGODB_CONNECTION_STRING:mongodb://localhost:27017}
+    credentials:
+      username: ${GFIN_MONGODB_USERNAME:}
+      password: ${GFIN_MONGODB_PASSWORD:}
+    database: ${GFIN_MONGODB_DATABASE:db_gfin}
+  devservices:
+    enabled: ${QUARKUS_DEVSERVICES_ENABLED:false}
+  mailer:
+    mock: ${GFIN_MAIL_MOCK:false}
+    host: ${GFIN_MAIL_HOST:localhost}
+    port: ${GFIN_MAIL_PORT:1025}
+    username: ${GFIN_MAIL_USERNAME:}
+    password: ${GFIN_MAIL_PASSWORD:}
+    from: ${GFIN_MAIL_FROM:no-reply@gfin.com.br}
+    start-tls: ${GFIN_MAIL_START_TLS:OPTIONAL}
+
+mp:
+  openapi:
+    filter: br.com.oxegastei.backend.infra.EnvelopeOpenApiFilter
+  jwt:
+    verify:
+      issuer: ${MP_JWT_VERIFY_ISSUER:gfin-backend}
+      publickey:
+        location: ${MP_JWT_VERIFY_PUBLICKEY_LOCATION:publicKey.pem}
+
+smallrye:
+  jwt:
+    sign:
+      key:
+        location: ${SMALLRYE_JWT_SIGN_KEY_LOCATION:secrets/privateKey.pem}
+
+gfin:
+  jwt:
+    expiration:
+      seconds: ${GFIN_JWT_EXPIRATION_SECONDS:3600}
+  auth:
+    code-hmac-secret: ${GFIN_AUTH_CODE_HMAC_SECRET}
+    code-expiration-seconds: ${GFIN_AUTH_CODE_EXPIRATION_SECONDS:600}
+  processamento:
+    fuso: ${GFIN_PROCESSAMENTO_FUSO:America/Sao_Paulo}
+    intervalo: ${GFIN_PROCESSAMENTO_INTERVALO:5m}
+
+"%test":
+  quarkus:
+    mongodb:
+      database: gfin_test
+    scheduler:
+      enabled: false
+  mailer:
+    mock: true
+  gfin:
+    auth:
+      code-hmac-secret: gfin-test-hmac-secret-change-before-use

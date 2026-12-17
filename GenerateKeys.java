@@ -1,4 +1,7 @@
 import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
@@ -30,18 +33,20 @@ public class GenerateKeys {
                 insertLineBreaks(publicKeyBase64) +
                 "\n-----END PUBLIC KEY-----";
 
-        String targetDir = "src/main/resources/META-INF/resources/";
-        
-        try (FileOutputStream fos = new FileOutputStream(targetDir + "privateKey.pem")) {
-            fos.write(privatePem.getBytes());
+        Path privateKeyPath = Path.of("secrets", "privateKey.pem");
+        Path publicKeyPath = Path.of("src", "main", "resources", "publicKey.pem");
+        Files.createDirectories(privateKeyPath.getParent());
+
+        try (FileOutputStream fos = new FileOutputStream(privateKeyPath.toFile())) {
+            fos.write(privatePem.getBytes(StandardCharsets.UTF_8));
         }
-        try (FileOutputStream fos = new FileOutputStream(targetDir + "publicKey.pem")) {
-            fos.write(publicPem.getBytes());
+        try (FileOutputStream fos = new FileOutputStream(publicKeyPath.toFile())) {
+            fos.write(publicPem.getBytes(StandardCharsets.UTF_8));
         }
 
         System.out.println("Keys generated successfully!");
-        System.out.println("Private key saved to: " + targetDir + "privateKey.pem");
-        System.out.println("Public key saved to: " + targetDir + "publicKey.pem");
+        System.out.println("Private key saved to: " + privateKeyPath);
+        System.out.println("Public key saved to: " + publicKeyPath);
     }
 
     private static String insertLineBreaks(String base64String) {

@@ -1,8 +1,8 @@
 use db_gfin;
 
 db.createUser({
-    user: 'user_gfin_app',
-    pwd: '2026_user_gfin',
+    user: 'CHANGE_ME_DATABASE_USER',
+    pwd: 'CHANGE_ME_USE_A_STRONG_PASSWORD',
     roles: [
         {
             role: 'readWrite',

@@ -1,11 +1,11 @@
 # API HTTP
 
-IDs de documentos são strings hexadecimais de 24 caracteres (ObjectId), inclusive referências e o subject do JWT. Prefixo de todas as rotas abaixo: `/api/v1`. JSON é declarado em resources. `POST /usuarios` e `POST /auth/login` são públicos; os demais resources exigem grupo JWT `usuario`. Envie `Authorization: Bearer <accessToken>`. O login recebe `emailUsuario` e `senhaUsuario`, e retorna `accessToken`, `tokenType`, `expiresIn`, `nomeUsuario`, `emailUsuario`. O token usa ID do usuário como subject, emissor configurado e expiração padrão de 3600 segundos. Login normaliza o e-mail consultado para minúsculas; cadastro não o faz explicitamente.
+IDs de documentos são strings hexadecimais de 24 caracteres (ObjectId), inclusive referências e o subject do JWT. Prefixo de todas as rotas abaixo: `/api/v1`. JSON é declarado em resources. Cadastro, ativação, login e solicitação de código são públicos; os demais resources exigem grupo JWT `usuario`. Envie `Authorization: Bearer <accessToken>`. O login recebe `emailUsuario` e exatamente um destes campos: `senhaUsuario` ou `codigoToken`. O login retorna `accessToken`, `tokenType`, `expiresIn`, `nomeUsuario` e `emailUsuario`. O token usa o ID do usuário como subject, o emissor configurado e expiração padrão de 3600 segundos.
 
 | Recurso | Rotas (relativas ao prefixo) |
 |---|---|
-| Autenticação | `POST /auth/login` |
-| Usuários | `GET, POST /usuarios`; `GET, PUT, DELETE /usuarios/{id}` |
+| Autenticação | `POST /auth/login`; `POST /auth/codigo` |
+| Usuários | `GET, POST /usuarios`; `PUT /usuarios/ativar`; `GET, PUT, DELETE /usuarios/{id}` |
 | Naturezas | `GET, POST /natureza-conta`; `GET, PUT, DELETE /natureza-conta/{id}` |
 | Correntistas | `GET, POST /correntistas`; `GET, PUT, DELETE /correntistas/{id}` |
 | Contas | `GET, POST /contas-correntes`; `GET, PUT, DELETE /contas-correntes/{id}`; `PATCH /contas-correntes/{id}/ativar` e `/desativar` |
@@ -16,7 +16,30 @@ IDs de documentos são strings hexadecimais de 24 caracteres (ObjectId), inclusi
 
 Listagens mensais recebem `mes` e `ano` na query. Edição de fixa aceita `hasGravarHistorico` (booleano). Consulte os models de edição e liquidação para campos e tipos; OpenAPI é gerada das anotações, mas não substitui a leitura das validações nos services. Data de vencimento/recebimento mensal usa `yyyy-MM-dd`; validade de cartão usa `MM/yyyy`. O POST de despesa mensal retorna lista, inclusive para uma parcela; POST de receita mensal retorna objeto.
 
-Em geral, sucesso retorna 200, inclusive criação e exclusão; `ServiceException` é traduzida em 400 e falhas inesperadas em 500, com corpo contendo `message`. Há diferenças entre resources e respostas de autenticação/autorização são do framework. PUT aplica atualizações parciais condicionais em vários services: valores ausentes ou zero podem ser ignorados. Não presuma semântica de substituição completa. Erros inesperados podem expor mensagens internas; consulte [riscos](riscos.md).
+`POST /usuarios` cria o cadastro com situação 3 (em validação) e envia um código de seis dígitos. Repetir o cadastro para um e-mail ainda pendente envia outro código. O corpo de `PUT /usuarios/ativar` contém `emailUsuario` e `codigoToken`. O código expira em 10 minutos e só pode ser usado uma vez; uma ativação bem-sucedida muda a situação para 1 (ativo).
+
+Os e-mails de ativação e acesso têm versões HTML e texto simples, com a identidade visual GFIN. Cada tentativa de envio é registrada em `tb_email_enviado` com destinatário, assunto, data/hora, identificador e situação; o corpo do e-mail não é persistido. O identificador com data/hora e hash aparece no rodapé da mensagem para facilitar o rastreio.
+
+Para entrar com código, primeiro chame `POST /auth/codigo` com `emailUsuario`, depois chame `POST /auth/login` com `emailUsuario` e `codigoToken`. O endpoint de solicitação responde com a mesma mensagem para e-mails aptos e não encontrados. Após três senhas incorretas, a situação muda para 4 (bloqueado); o usuário pode pedir um código e autenticar por ele, o que reativa a conta. Usuários em validação precisam concluir a ativação antes de entrar.
+
+Todas as respostas dos endpoints sob `/api/v1` usam o envelope:
+
+```json
+{
+  "data": {},
+  "mensagens": [
+    {
+      "tipo": "INFO",
+      "codigo": "INF-0001",
+      "mensagem": "Operação realizada com sucesso."
+    }
+  ]
+}
+```
+
+`data` contém o retorno original do endpoint ou `null`. Cada mensagem distinta de regra de negócio tem um código sequencial de `ERR-0001` a `ERR-0100`, definido junto do texto em `CatalogoMensagensApi`. `ERR-0101` identifica erros de negócio sem código específico; `ERR-0102` identifica falhas inesperadas (HTTP 500); `ERR-0103` e `ERR-0104` identificam, respectivamente, falhas de autenticação (HTTP 401) e autorização (HTTP 403). O envelope é montado por `RespostaApiHelper`. `ALT-0001` está reservado para respostas de sucesso com alerta.
+
+PUT aplica atualizações parciais condicionais em vários services: valores ausentes ou zero podem ser ignorados. Não presuma semântica de substituição completa.
 
 As operações autenticadas usam o subject do JWT como ID do proprietário. Listagens, consultas por ID, alterações, liquidações e exclusões são limitadas ao usuário; uma referência a documento de outro usuário é rejeitada. `GET /usuarios` retorna somente o usuário autenticado.
 
