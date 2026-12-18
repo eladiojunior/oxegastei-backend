@@ -123,6 +123,11 @@ public final class CatalogoMensagensApi {
     public static final MensagemCatalogada ERRO_PERMISSAO = new MensagemCatalogada(
             "ERR-0104", "Você não tem permissão para executar esta operação.");
 
+    public static final MensagemCatalogada ERR_0105 = new MensagemCatalogada(
+            "ERR-0105", "Canal de acesso invalido (%s). Valores permitidos: WEB, MOBILE ou NAO_INFORMADO.");
+    public static final MensagemCatalogada ERR_0106 = new MensagemCatalogada(
+            "ERR-0106", "Paginacao invalida. Use pagina >= 0 e limite entre 1 e 100.");
+
     private CatalogoMensagensApi() {
     }
 }

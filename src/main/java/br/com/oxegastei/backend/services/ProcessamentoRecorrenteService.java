@@ -26,12 +26,12 @@ import jakarta.enterprise.context.ApplicationScoped;
 public class ProcessamentoRecorrenteService {
     private static final Logger log = LoggerFactory.getLogger(ProcessamentoRecorrenteService.class);
 
-    @ConfigProperty(name = "gfin.processamento.fuso", defaultValue = "America/Sao_Paulo")
+    @ConfigProperty(name = "oxegastei.processamento.fuso", defaultValue = "America/Sao_Paulo")
     String fuso;
 
     public YearMonth mesCorrente() { return YearMonth.now(ZoneId.of(fuso)); }
 
-    @Scheduled(every = "${gfin.processamento.intervalo:30m}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    @Scheduled(every = "${oxegastei.processamento.intervalo:30m}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void executarAgendado() {
         YearMonth mes = mesCorrente();
         log.info("Processamento recorrente iniciado: competencia={}", mes);

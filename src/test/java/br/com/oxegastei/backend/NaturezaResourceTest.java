@@ -15,8 +15,8 @@ class NaturezaResourceTest {
     @Test void gerenciaNaturezaDoUsuario() {
         String usuario = new ObjectId().toHexString();
         String outro = new ObjectId().toHexString();
-        String token = Jwt.issuer("gfin-backend").subject(usuario).groups(Set.of("usuario")).sign();
-        String tokenOutro = Jwt.issuer("gfin-backend").subject(outro).groups(Set.of("usuario")).sign();
+        String token = Jwt.issuer("oxegastei-backend").subject(usuario).groups(Set.of("usuario")).sign();
+        String tokenOutro = Jwt.issuer("oxegastei-backend").subject(outro).groups(Set.of("usuario")).sign();
         String body = "{\"nomeNaturezaConta\":\"Mercado\",\"descricaoNaturezaConta\":\"Alimentacao\",\"codigoTipoLancamentoConta\":1}";
         String id = given().auth().oauth2(token).contentType("application/json").body(body)
                 .post("/api/v1/natureza-conta").then().statusCode(200).extract().path("data.idNaturezaConta");

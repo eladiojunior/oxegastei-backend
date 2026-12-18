@@ -79,6 +79,7 @@ public interface MapperHelper {
 
     @Mapping(target = "idUsuario", source = "id")
     @Mapping(target = "dataHoraRegistroUsuario", dateFormat = "dd/MM/yyyy HH:mm:ss")
+    @Mapping(target = "dataUltimaAutenticacao", ignore = true)
     UsuarioModel toUsuarioModel(UsuarioEntity entity);
 
     @Mapping(target = "id", ignore = true)

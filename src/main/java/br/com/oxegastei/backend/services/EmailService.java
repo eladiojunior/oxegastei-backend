@@ -15,8 +15,8 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class EmailService {
 
-    private static final String LOGO_CONTENT_ID = "gfin-logo";
-    private static final String LOGO_RESOURCE = "/email/gfin-icon.svg";
+    private static final String LOGO_CONTENT_ID = "oxegastei-logo";
+    private static final String LOGO_RESOURCE = "/email/oxegastei-icon.svg";
     private static final DateTimeFormatter FORMATO_DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm:ss");
 
     @Inject
@@ -25,17 +25,17 @@ public class EmailService {
     @Inject
     RegistroEnvioEmailService registroEnvioEmailService;
 
-    @ConfigProperty(name = "gfin.auth.code-expiration-seconds", defaultValue = "600")
+    @ConfigProperty(name = "oxegastei.auth.code-expiration-seconds", defaultValue = "600")
     long expirationSeconds;
 
     public void enviarCodigoAtivacao(String email, String codigo) {
-        enviar(email, "Confirme seu cadastro no GFin", codigo,
-                "Confirme seu cadastro", "Use este código para ativar seu cadastro no GFin.");
+        enviar(email, "Confirme seu cadastro no Oxe, Gastei", codigo,
+                "Confirme seu cadastro", "Use este código para ativar seu cadastro no Oxe, Gastei!");
     }
 
     public void enviarCodigoLogin(String email, String codigo) {
-        enviar(email, "Seu código de acesso ao GFin", codigo,
-                "Seu código de acesso", "Use este código para entrar no GFin.");
+        enviar(email, "Seu código de acesso no Oxe, Gastei", codigo,
+                "Seu código de acesso", "Use este código para entrar no Oxe, Gastei!");
     }
 
     private void enviar(String email, String assunto, String codigo, String titulo, String introducao) {
@@ -45,7 +45,7 @@ public class EmailService {
             String texto = montarTexto(codigo, minutos, introducao, registro);
             String html = montarHtml(codigo, minutos, titulo, introducao, registro);
             Mail mensagem = Mail.withHtml(email, assunto, html).setText(texto)
-                    .addInlineAttachment("gfin-icon.svg", carregarLogo(), "image/svg+xml", LOGO_CONTENT_ID);
+                    .addInlineAttachment("oxegastei-icon.svg", carregarLogo(), "image/svg+xml", LOGO_CONTENT_ID);
             mailer.send(mensagem);
             registroEnvioEmailService.marcarEnviado(registro);
         } catch (RuntimeException erroEnvio) {
@@ -66,7 +66,7 @@ public class EmailService {
 
                 O código expira em %d minutos e pode ser usado uma única vez.
 
-                GFIN — Controle financeiro pessoal
+                Oxe, Gastei, Controle financeiro pessoal
                 Enviado em %s (%s)
                 Identificador do e-mail: %s
                 """.formatted(introducao, codigo, minutos,
@@ -93,7 +93,7 @@ public class EmailService {
                   </head>
                   <body style="margin:0;padding:0;background-color:#f5f7f6;font-family:'DM Sans',Arial,Helvetica,sans-serif;color:#1d2927;">
                     <div style="display:none;font-size:1px;color:#f5f7f6;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
-                      Seu código GFin expira em {{MINUTOS}} minutos.
+                      Seu código expira em {{MINUTOS}} minutos.
                     </div>
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f5f7f6" style="width:100%;border-collapse:collapse;background-color:#f5f7f6;">
                       <tr>
@@ -104,10 +104,10 @@ public class EmailService {
                                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;">
                                   <tr>
                                     <td valign="middle" style="padding-right:10px;">
-                                      <img src="cid:gfin-logo" width="34" height="34" alt="g" style="display:block;width:34px;height:34px;border:0;border-radius:10px;">
+                                      <img src="cid:oxegastei-logo" width="34" height="34" alt="g" style="display:block;width:34px;height:34px;border:0;border-radius:10px;">
                                     </td>
                                     <td valign="middle" style="font-family:'Manrope',Arial,Helvetica,sans-serif;font-size:24px;line-height:30px;font-weight:800;letter-spacing:-1px;color:#1d2927;">
-                                      gfin<span style="color:#47b49d;">.</span>
+                                      Oxe, Gastei<span style="color:#47b49d;">!</span>
                                     </td>
                                   </tr>
                                 </table>
@@ -134,7 +134,7 @@ public class EmailService {
                               <td class="email-padding" bgcolor="#fbfcfb" style="padding:18px 38px 21px;border-top:1px solid #e9eeec;border-radius:0 0 14px 14px;background-color:#fbfcfb;">
                                 <p style="margin:0 0 5px;font-family:'DM Sans',Arial,Helvetica,sans-serif;font-size:10px;line-height:16px;color:#85918e;">Enviado em {{DATA_HORA}} ({{FUSO}})</p>
                                 <p style="margin:0;font-family:'DM Sans',Arial,Helvetica,sans-serif;font-size:10px;line-height:16px;color:#85918e;">Identificador do e-mail:<br><span style="font-size:9px;line-height:15px;word-break:break-all;color:#68756f;">{{IDENTIFICADOR}}</span></p>
-                                <p style="margin:15px 0 0;font-family:'Manrope',Arial,Helvetica,sans-serif;font-size:11px;line-height:17px;font-weight:700;color:#137c6d;">GFIN — seu controle financeiro pessoal</p>
+                                <p style="margin:15px 0 0;font-family:'Manrope',Arial,Helvetica,sans-serif;font-size:11px;line-height:17px;font-weight:700;color:#137c6d;">Oxe, Gastei, seu controle financeiro pessoal</p>
                               </td>
                             </tr>
                           </table>
@@ -159,11 +159,11 @@ public class EmailService {
     private byte[] carregarLogo() {
         try (InputStream logo = EmailService.class.getResourceAsStream(LOGO_RESOURCE)) {
             if (logo == null) {
-                throw new IllegalStateException("O logo do GFin não foi encontrado no classpath.");
+                throw new IllegalStateException("O logo do Oxe, Gastei não foi encontrado no classpath.");
             }
             return logo.readAllBytes();
         } catch (IOException erro) {
-            throw new IllegalStateException("Não foi possível carregar o logo do GFin.", erro);
+            throw new IllegalStateException("Não foi possível carregar o logo do Oxe, Gastei!", erro);
         }
     }
 

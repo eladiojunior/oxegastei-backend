@@ -8,7 +8,8 @@ public class LoginResponse {
     public String nomeUsuario;
     public String emailUsuario;
 
-    public LoginResponse(String accessToken, long expiresIn, String nomeUsuario, String emailUsuario) {
+    public LoginResponse(String accessToken, long expiresIn,
+                         String nomeUsuario, String emailUsuario) {
         this.accessToken = accessToken;
         this.tokenType = "Bearer";
         this.expiresIn = expiresIn;

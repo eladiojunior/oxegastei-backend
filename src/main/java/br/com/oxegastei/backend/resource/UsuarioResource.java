@@ -18,12 +18,14 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
@@ -54,6 +56,27 @@ public class UsuarioResource {
         } catch (jakarta.ws.rs.BadRequestException erro) {
             return Response.status(Status.BAD_REQUEST).entity("Identificador invalido").build();
         } catch (Exception erro) {
+            return Response.serverError().entity(ResultApiHelper.toResponseErro(erro)).build();
+        }
+    }
+
+    @GET
+    @Path("/acessos")
+    @RolesAllowed("usuario")
+    @SecurityRequirement(name = "bearerAuth")
+    @APIResponse(responseCode = "200", description = "Histórico de acessos do usuário autenticado.")
+    @APIResponse(responseCode = "400", description = "Parâmetros de paginação inválidos.")
+    @APIResponse(responseCode = "500", description = "Erro ao recuperar o histórico de acessos.")
+    @Operation(summary = "Listar acessos do usuário", description = "Retorna os acessos do usuário autenticado, do mais recente para o mais antigo.")
+    public Response listarAcessos(
+            @DefaultValue("0") @QueryParam("pagina") String pagina,
+            @DefaultValue("20") @QueryParam("limite") String limite) {
+        try {
+            return Response.ok(usuarioService.listarAcessosUsuario(idUsuarioLogado(), pagina, limite)).build();
+        } catch (ServiceException regra) {
+            return Response.status(Status.BAD_REQUEST).entity(ResultApiHelper.toResponseRegra(regra)).build();
+        } catch (Exception erro) {
+            log.error("Erro ao recuperar histórico de acessos do usuário.", erro);
             return Response.serverError().entity(ResultApiHelper.toResponseErro(erro)).build();
         }
     }

@@ -15,8 +15,8 @@ import io.smallrye.jwt.build.Jwt;
 class DespesaResourceTest {
     @Test void gerenciaDespesaFixaDoUsuario() {
         String usuario = new ObjectId().toHexString();
-        String token = Jwt.issuer("gfin-backend").subject(usuario).groups(Set.of("usuario")).sign();
-        String outro = Jwt.issuer("gfin-backend").subject(new ObjectId().toHexString()).groups(Set.of("usuario")).sign();
+        String token = Jwt.issuer("oxegastei-backend").subject(usuario).groups(Set.of("usuario")).sign();
+        String outro = Jwt.issuer("oxegastei-backend").subject(new ObjectId().toHexString()).groups(Set.of("usuario")).sign();
         String natureza = "{\"nomeNaturezaConta\":\"Casa\",\"descricaoNaturezaConta\":\"Moradia\",\"codigoTipoLancamentoConta\":1}";
         String idNatureza = given().auth().oauth2(token).contentType("application/json").body(natureza)
                 .post("/api/v1/natureza-conta").then().statusCode(200).extract().path("data.idNaturezaConta");
@@ -35,7 +35,7 @@ class DespesaResourceTest {
     }
     @Test void divideTotalEmCentavosSemAlterarRegistrosExistentes() {
         String usuario = new ObjectId().toHexString();
-        String token = Jwt.issuer("gfin-backend").subject(usuario).groups(Set.of("usuario")).sign();
+        String token = Jwt.issuer("oxegastei-backend").subject(usuario).groups(Set.of("usuario")).sign();
         String natureza = "{\"nomeNaturezaConta\":\"Compras\",\"descricaoNaturezaConta\":\"Compras\",\"codigoTipoLancamentoConta\":1}";
         String idNatureza = given().auth().oauth2(token).contentType("application/json").body(natureza).post("/api/v1/natureza-conta").then().statusCode(200).extract().path("data.idNaturezaConta");
         String forma = "{\"nomeFormaLancamento\":\"Dinheiro\",\"codigoLancamentoConta\":1,\"codigoSituacaoFormaLancamento\":1}";

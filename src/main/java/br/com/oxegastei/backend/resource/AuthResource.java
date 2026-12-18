@@ -7,6 +7,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import io.vertx.core.http.HttpServerRequest;
 
 import br.com.oxegastei.backend.helper.ResultApiHelper;
 import br.com.oxegastei.backend.infra.ServiceException;
@@ -21,6 +22,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status;
 
@@ -35,6 +37,9 @@ public class AuthResource {
     @Inject
     AuthService authService;
 
+    @Context
+    HttpServerRequest httpRequest;
+
     @POST
     @Path("/login")
     @PermitAll
@@ -48,7 +53,10 @@ public class AuthResource {
             description = "Autentica com e-mail e senha ou com e-mail e código de seis dígitos solicitado em POST /auth/codigo.")
     public Response login(LoginRequest request) {
         try {
-            LoginResponse response = authService.autenticar(request);
+            String ipOrigem = httpRequest == null || httpRequest.remoteAddress() == null
+                    ? null
+                    : httpRequest.remoteAddress().host();
+            LoginResponse response = authService.autenticar(request, ipOrigem);
             return Response.ok(response).build();
         } catch (ServiceException regra) {
             return Response.status(Status.BAD_REQUEST).entity(ResultApiHelper.toResponseRegra(regra)).build();

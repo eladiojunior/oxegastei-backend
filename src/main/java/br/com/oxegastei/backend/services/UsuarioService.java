@@ -2,6 +2,7 @@ package br.com.oxegastei.backend.services;
 
 import static br.com.oxegastei.backend.helper.Identificadores.oid;
 
+import java.time.ZoneId;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -16,6 +17,7 @@ import br.com.oxegastei.backend.helper.CatalogoMensagensApi;
 import br.com.oxegastei.backend.models.UsuarioEdicaoModel;
 import br.com.oxegastei.backend.models.UsuarioModel;
 import br.com.oxegastei.backend.models.CodigoEmailRequest;
+import br.com.oxegastei.backend.models.PaginaAcessosUsuarioModel;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import com.mongodb.client.MongoClient;
@@ -33,6 +35,9 @@ public class UsuarioService {
     EmailService emailService;
 
     @Inject
+    AcessoUsuarioService acessoUsuarioService;
+
+    @Inject
     MongoClient mongoClient;
 
     @ConfigProperty(name = "quarkus.mongodb.database")
@@ -41,7 +46,7 @@ public class UsuarioService {
     public List<UsuarioModel> listarUsuarios(String idUsuario) {
         return UsuarioEntity.<UsuarioEntity>find("{ '_id': ?1 }", oid(idUsuario)).list()
             .stream()
-            .map(MapperHelper.INSTANCE::toUsuarioModel)
+            .map(this::mapearUsuario)
             .collect(Collectors.toList());
     }
 
@@ -50,7 +55,12 @@ public class UsuarioService {
         if (entity == null) {
             throw new ServiceException(CatalogoMensagensApi.ERR_0089, id);
         }
-        return MapperHelper.INSTANCE.toUsuarioModel(entity);
+        return mapearUsuario(entity);
+    }
+
+    public PaginaAcessosUsuarioModel listarAcessosUsuario(String idUsuario, String pagina, String limite)
+            throws ServiceException {
+        return acessoUsuarioService.listarAcessosUsuario(idUsuario, pagina, limite);
     }
 
     public UsuarioModel registrarUsuario(UsuarioEdicaoModel model) throws ServiceException {
@@ -66,7 +76,7 @@ public class UsuarioService {
         if (existente != null) {
             if (existente.codigoTipoSituacaoUsuario == TipoSituacaoEnum.EmValidacao.getCodigo()) {
                 enviarCodigoAtivacao(existente);
-                return MapperHelper.INSTANCE.toUsuarioModel(existente);
+                return mapearUsuario(existente);
             }
             throw new ServiceException(CatalogoMensagensApi.ERR_0091);
         }
@@ -93,7 +103,7 @@ public class UsuarioService {
         }
 
         enviarCodigoAtivacao(entity);
-        return MapperHelper.INSTANCE.toUsuarioModel(entity);
+        return mapearUsuario(entity);
     }
 
     public void ativarUsuario(CodigoEmailRequest request) throws ServiceException {
@@ -205,7 +215,7 @@ public class UsuarioService {
 
         entity.salvar();
 
-        return MapperHelper.INSTANCE.toUsuarioModel(entity);
+        return mapearUsuario(entity);
 
     }
 
@@ -239,5 +249,19 @@ public class UsuarioService {
         if (!UtilHelper.validarSenha(model.senhaUsuario)) {
             throw new ServiceException(CatalogoMensagensApi.ERR_0096);
         }
+    }
+
+    private UsuarioModel mapearUsuario(UsuarioEntity entity) {
+        UsuarioModel model = MapperHelper.INSTANCE.toUsuarioModel(entity);
+        model.dataUltimaAutenticacao = entity.id == null
+                ? null
+                : acessoUsuarioService.buscarUltimaAutenticacao(entity.id.toHexString());
+        if (model.dataUltimaAutenticacao == null && entity.dataUltimoAcessoUsuario != null) {
+            model.dataUltimaAutenticacao = entity.dataUltimoAcessoUsuario
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant()
+                    .toString();
+        }
+        return model;
     }
 }

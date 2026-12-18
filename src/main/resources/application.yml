@@ -1,57 +1,62 @@
 quarkus:
   http:
     port: ${QUARKUS_HTTP_PORT:8080}
+    proxy:
+      proxy-address-forwarding: ${QUARKUS_HTTP_PROXY_PROXY_ADDRESS_FORWARDING}
+      trusted-proxies: ${QUARKUS_HTTP_PROXY_TRUSTED_PROXIES}
+      allow-forwarded: false
+      allow-x-forwarded: true
   mongodb:
-    connection-string: ${GFIN_MONGODB_CONNECTION_STRING:mongodb://localhost:27017}
+    connection-string: ${GASTEI_MONGODB_CONNECTION_STRING:mongodb://localhost:27017}
     credentials:
-      username: ${GFIN_MONGODB_USERNAME:}
-      password: ${GFIN_MONGODB_PASSWORD:}
-    database: ${GFIN_MONGODB_DATABASE:db_gfin}
+      username: ${GASTEI_MONGODB_USERNAME:}
+      password: ${GASTEI_MONGODB_PASSWORD:}
+    database: ${GASTEI_MONGODB_DATABASE}
   devservices:
     enabled: ${QUARKUS_DEVSERVICES_ENABLED:false}
   mailer:
-    mock: ${GFIN_MAIL_MOCK:false}
-    host: ${GFIN_MAIL_HOST:localhost}
-    port: ${GFIN_MAIL_PORT:1025}
-    username: ${GFIN_MAIL_USERNAME:}
-    password: ${GFIN_MAIL_PASSWORD:}
-    from: ${GFIN_MAIL_FROM:no-reply@gfin.com.br}
-    start-tls: ${GFIN_MAIL_START_TLS:OPTIONAL}
+    mock: ${GASTEI_MAIL_MOCK:false}
+    host: ${GASTEI_MAIL_HOST}
+    port: ${GASTEI_MAIL_PORT}
+    username: ${GASTEI_MAIL_USERNAME}
+    password: ${GASTEI_MAIL_PASSWORD}
+    from: ${GASTEI_MAIL_FROM}
+    start-tls: ${GASTEI_MAIL_START_TLS:OPTIONAL}
 
 mp:
   openapi:
     filter: br.com.oxegastei.backend.infra.EnvelopeOpenApiFilter
   jwt:
     verify:
-      issuer: ${MP_JWT_VERIFY_ISSUER:gfin-backend}
+      issuer: ${MP_JWT_VERIFY_ISSUER}
       publickey:
-        location: ${MP_JWT_VERIFY_PUBLICKEY_LOCATION:publicKey.pem}
+        location: ${MP_JWT_VERIFY_PUBLICKEY_LOCATION}
 
 smallrye:
   jwt:
     sign:
       key:
-        location: ${SMALLRYE_JWT_SIGN_KEY_LOCATION:secrets/privateKey.pem}
+        location: ${SMALLRYE_JWT_SIGN_KEY_LOCATION}
 
-gfin:
+oxegastei:
   jwt:
     expiration:
-      seconds: ${GFIN_JWT_EXPIRATION_SECONDS:3600}
+      seconds: ${GASTEI_JWT_EXPIRATION_SECONDS:3600}
   auth:
-    code-hmac-secret: ${GFIN_AUTH_CODE_HMAC_SECRET}
-    code-expiration-seconds: ${GFIN_AUTH_CODE_EXPIRATION_SECONDS:600}
+    code-hmac-secret: ${GASTEI_AUTH_CODE_HMAC_SECRET}
+    code-expiration-seconds: ${GASTEI_AUTH_CODE_EXPIRATION_SECONDS:600}
   processamento:
-    fuso: ${GFIN_PROCESSAMENTO_FUSO:America/Sao_Paulo}
-    intervalo: ${GFIN_PROCESSAMENTO_INTERVALO:5m}
+    fuso: ${GASTEI_PROCESSAMENTO_FUSO:America/Sao_Paulo}
+    intervalo: ${GASTEI_PROCESSAMENTO_INTERVALO:5m}
 
 "%test":
   quarkus:
     mongodb:
-      database: gfin_test
+      database: db_gastei_test
     scheduler:
       enabled: false
   mailer:
     mock: true
-  gfin:
+  oxigastei:
     auth:
-      code-hmac-secret: gfin-test-hmac-secret-change-before-use
+      code-hmac-secret: oxegatei-test-hmac-secret-change-before-use

@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @QuarkusTestResource(value = MongoPersistenceTest.IsolatedMongo.class, restrictToAnnotatedClass = true)
 class EstornoResourceTest {
     @Inject EstornoService estornos;
-    private String token(String id) { return Jwt.issuer("gfin-backend").subject(id).groups(Set.of("usuario")).sign(); }
+    private String token(String id) { return Jwt.issuer("oxegastei-backend").subject(id).groups(Set.of("usuario")).sign(); }
 
     @Test void estornaDespesaEPreservaHistorico() {
         String usuario = new ObjectId().toHexString(), outro = new ObjectId().toHexString();

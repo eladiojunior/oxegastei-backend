@@ -1,6 +1,51 @@
 # Persistência MongoDB
 
-A aplicação usa uma coleção por entity, nomeada como a antiga tabela SQL (`tb_usuario_sistema`, `tb_natureza_conta`, `tb_agenda_correntista`, `tb_conta_corrente`, `tb_cartao_credito`, `tb_despesa_fixa`, `tb_despesa_mensal`, `tb_historico_despesa_fixa`, `tb_receita_fixa`, `tb_receita_mensal`, `tb_historico_receita_fixa`) e a coleção de auditoria de e-mails `tb_email_enviado`. Os campos dos documentos correspondem aos nomes Java das entities, com `_id` BSON ObjectId. Referências são IDs escalares; MongoDB não aplica integridade referencial automaticamente.
+## Histórico de autenticação
+
+Cada autenticação concluída é armazenada em `tb_acesso_usuario` com `idUsuario`, `dataHoraAcesso` (BSON Date em UTC), `ipOrigem`, `canal` e `metodoAutenticacao`. O histórico é a fonte de `dataUltimaAutenticacao` nos endpoints de perfil; usuários antigos sem eventos usam `dataUltimoAcessoUsuario` como fallback.
+
+O script `docs/scripts/mongodb_acesso_usuario_index.js` cria o índice `{ idUsuario: 1, dataHoraAcesso: -1 }` para consultar o histórico e um índice TTL de 180 dias em `dataHoraAcesso` (`expireAfterSeconds: 15552000`). O MongoDB remove os documentos expirados em segundo plano; a exclusão pode ocorrer algum tempo depois do prazo. Aplicar o índice numa base com eventos antigos também agenda a remoção dos eventos que já passaram de 180 dias. O campo precisa ser BSON Date, formato usado pelo serviço.
+
+## Aplicar e validar os índices e registros
+
+Conecte o `mongosh` ao banco de desenvolvimento ou produção escolhido e aplique o script:
+
+```powershell
+mongosh "<URI-do-banco>" --file docs/scripts/mongodb_acesso_usuario_index.js
+```
+
+Dentro do `mongosh`, confirme os nomes e a duração configurada:
+
+```javascript
+db.tb_acesso_usuario.getIndexes()
+```
+
+O índice `ttl_tb_acesso_usuario_180d` deve mostrar `expireAfterSeconds: 15552000`. Depois de autenticar pela API, consulte os eventos mais recentes de um usuário:
+
+```javascript
+db.tb_acesso_usuario.find(
+  { idUsuario: "<id-hexadecimal-do-usuario>" },
+  { idUsuario: 1, dataHoraAcesso: 1, ipOrigem: 1, canal: 1, metodoAutenticacao: 1 }
+).sort({ dataHoraAcesso: -1 }).limit(10)
+```
+
+Para verificar a expiração, faça o teste somente em desenvolvimento ou homologação:
+
+```javascript
+db.tb_acesso_usuario.insertOne({
+  idUsuario: "teste-retencao-180d",
+  dataHoraAcesso: new Date(Date.now() - 181 * 24 * 60 * 60 * 1000),
+  ipOrigem: "127.0.0.1",
+  canal: "WEB",
+  metodoAutenticacao: "SENHA"
+});
+
+db.tb_acesso_usuario.findOne({ idUsuario: "teste-retencao-180d" });
+```
+
+Consulte novamente após o ciclo do monitor TTL: o documento deve desaparecer. A remoção é assíncrona e pode levar mais de um minuto; não use um registro real para esse teste.
+
+A aplicação usa uma coleção por entity, nomeada como a antiga tabela SQL (`tb_usuario_sistema`, `tb_natureza_conta`, `tb_agenda_correntista`, `tb_conta_corrente`, `tb_cartao_credito`, `tb_despesa_fixa`, `tb_despesa_mensal`, `tb_historico_despesa_fixa`, `tb_receita_fixa`, `tb_receita_mensal`, `tb_historico_receita_fixa`) e as coleções de auditoria `tb_email_enviado` e `tb_acesso_usuario`. Os campos dos documentos correspondem aos nomes Java das entities, com `_id` BSON ObjectId. Referências são IDs escalares; MongoDB não aplica integridade referencial automaticamente.
 
 `tb_email_enviado` guarda destinatário, assunto, data/hora, zona horária, identificador hash e situação do envio. O conteúdo HTML e o texto das mensagens não são armazenados.
 

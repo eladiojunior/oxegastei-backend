@@ -6,6 +6,7 @@
   <artifactId>oxegastei-backend</artifactId>
   <name>Oxegastei Backend</name>
   <version>1.0.0</version>
+  <description>Oxe, Gastei, controle financeiro pessoal.</description>
   <properties>
     <compiler-plugin.version>3.14.0</compiler-plugin.version>
     <maven.compiler.release>21</maven.compiler.release>

@@ -9,7 +9,7 @@
 <o:Model Id="o2">
 <a:ObjectID>4ACED63E-F60D-4C65-BDD3-8F966E610EE7</a:ObjectID>
 <a:Name>GFin - Logico</a:Name>
-<a:Code>GFIN_LOGICO</a:Code>
+<a:Code>GASTEI_LOGICO</a:Code>
 <a:CreationDate>1476639608</a:CreationDate>
 <a:Creator>eladiojunior</a:Creator>
 <a:ModificationDate>1482426973</a:ModificationDate>
@@ -715,7 +715,7 @@ ColnFKNameUse=No</a:ModelOptionsText>
 <o:Shortcut Id="o3">
 <a:ObjectID>5774F42D-10CF-4BA0-886B-71D0DBD1836C</a:ObjectID>
 <a:Name>GFin - Logico</a:Name>
-<a:Code>GFIN_FISICO</a:Code>
+<a:Code>GASTEI_FISICO</a:Code>
 <a:CreationDate>1476657855</a:CreationDate>
 <a:Creator>eladiojunior</a:Creator>
 <a:ModificationDate>1476657855</a:ModificationDate>
@@ -727,7 +727,7 @@ ColnFKNameUse=No</a:ModelOptionsText>
 <o:Shortcut Id="o4">
 <a:ObjectID>6463AC2D-52D0-4F71-9F22-4CB6523A9A7E</a:ObjectID>
 <a:Name>GFin - Fisico</a:Name>
-<a:Code>GFIN_FISICO</a:Code>
+<a:Code>GASTEI_FISICO</a:Code>
 <a:CreationDate>1476657925</a:CreationDate>
 <a:Creator>eladiojunior</a:Creator>
 <a:ModificationDate>1476657925</a:ModificationDate>
@@ -8168,12 +8168,12 @@ Mantem o último código tipo situação do processo para facilitar o acesso a i
 <o:TargetModel Id="o462">
 <a:ObjectID>ED01CCFF-C818-49F4-BAA4-975278872E28</a:ObjectID>
 <a:Name>GFin - Logico</a:Name>
-<a:Code>GFIN_FISICO</a:Code>
+<a:Code>GASTEI_FISICO</a:Code>
 <a:CreationDate>1476657855</a:CreationDate>
 <a:Creator>eladiojunior</a:Creator>
 <a:ModificationDate>1476657875</a:ModificationDate>
 <a:Modifier>eladiojunior</a:Modifier>
-<a:TargetModelURL>file:///D|/Projetos/GFin/GFin.Database/MER/GFIN_FISICO.pdm</a:TargetModelURL>
+<a:TargetModelURL>file:///D|/Projetos/GFin/GFin.Database/MER/GASTEI_FISICO.pdm</a:TargetModelURL>
 <a:TargetModelID>BA5EFF03-73EC-45EA-A3F9-D5A22121E536</a:TargetModelID>
 <a:TargetModelClassID>CDE44E21-9669-11D1-9914-006097355D9B</a:TargetModelClassID>
 <c:SessionShortcuts>
@@ -8183,12 +8183,12 @@ Mantem o último código tipo situação do processo para facilitar o acesso a i
 <o:TargetModel Id="o463">
 <a:ObjectID>F5F8EC14-493E-4055-910D-ECBAFF9E6430</a:ObjectID>
 <a:Name>GFin - Fisico</a:Name>
-<a:Code>GFIN_FISICO</a:Code>
+<a:Code>GASTEI_FISICO</a:Code>
 <a:CreationDate>1476657925</a:CreationDate>
 <a:Creator>eladiojunior</a:Creator>
 <a:ModificationDate>1476658385</a:ModificationDate>
 <a:Modifier>eladiojunior</a:Modifier>
-<a:TargetModelURL>file:///D|/Projetos/GFin/GFin.Database/MER/GFIN_FISICO.pdm</a:TargetModelURL>
+<a:TargetModelURL>file:///D|/Projetos/GFin/GFin.Database/MER/GASTEI_FISICO.pdm</a:TargetModelURL>
 <a:TargetModelID>4F3860DF-4B77-4870-AF03-0BD929A380E0</a:TargetModelID>
 <a:TargetModelClassID>CDE44E21-9669-11D1-9914-006097355D9B</a:TargetModelClassID>
 <c:SessionShortcuts>

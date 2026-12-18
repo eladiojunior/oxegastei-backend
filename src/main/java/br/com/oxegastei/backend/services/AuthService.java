@@ -1,11 +1,12 @@
 package br.com.oxegastei.backend.services;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.time.ZoneId;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.Set;
+import java.time.format.DateTimeFormatter;
 
 import org.bson.Document;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -16,6 +17,7 @@ import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoCollection;
 
 import br.com.oxegastei.backend.entites.UsuarioEntity;
+import br.com.oxegastei.backend.enums.CanalAcessoEnum;
 import br.com.oxegastei.backend.enums.TipoSituacaoEnum;
 import br.com.oxegastei.backend.helper.UtilHelper;
 import br.com.oxegastei.backend.infra.ServiceException;
@@ -44,13 +46,16 @@ public class AuthService {
     @Inject
     EmailService emailService;
 
+    @Inject
+    AcessoUsuarioService acessoUsuarioService;
+
     @ConfigProperty(name = "quarkus.mongodb.database")
     String banco;
 
-    @ConfigProperty(name = "mp.jwt.verify.issuer", defaultValue = "gfin-backend")
+    @ConfigProperty(name = "mp.jwt.verify.issuer", defaultValue = "oxegastei-backend")
     String issuer;
 
-    @ConfigProperty(name = "gfin.jwt.expiration.seconds", defaultValue = "3600")
+    @ConfigProperty(name = "oxegastei.jwt.expiration.seconds", defaultValue = "3600")
     long expirationSeconds;
 
     public String solicitarCodigoLogin(SolicitarCodigoLoginRequest request) throws ServiceException {
@@ -74,7 +79,7 @@ public class AuthService {
         return "Se o e-mail estiver cadastrado e apto para autenticação, um código será enviado.";
     }
 
-    public LoginResponse autenticar(LoginRequest request) throws ServiceException {
+    public LoginResponse autenticar(LoginRequest request, String ipOrigem) throws ServiceException {
         if (request == null || request.emailUsuario == null || request.emailUsuario.isBlank()) {
             throw new ServiceException(CatalogoMensagensApi.ERR_0002);
         }
@@ -85,6 +90,13 @@ public class AuthService {
             throw new ServiceException(CatalogoMensagensApi.ERR_0003);
         }
 
+        CanalAcessoEnum canal;
+        try {
+            canal = CanalAcessoEnum.parse(request.canalAcesso);
+        } catch (IllegalArgumentException erro) {
+            throw new ServiceException(CatalogoMensagensApi.ERR_0105, request.canalAcesso);
+        }
+
         String email = normalizarEmail(request.emailUsuario);
         UsuarioEntity usuario = buscarUsuario(email);
         if (usuario == null) {
@@ -92,12 +104,14 @@ public class AuthService {
         }
 
         if (codigoInformado) {
-            return autenticarPorCodigo(usuario, request.codigoToken);
+            return autenticarPorCodigo(usuario, request.codigoToken, ipOrigem, canal);
         }
-        return autenticarPorSenha(usuario, request.senhaUsuario);
+        return autenticarPorSenha(usuario, request.senhaUsuario, ipOrigem, canal);
     }
 
-    private LoginResponse autenticarPorSenha(UsuarioEntity usuario, String senha) throws ServiceException {
+    private LoginResponse autenticarPorSenha(UsuarioEntity usuario, String senha, String ipOrigem,
+            CanalAcessoEnum canal) throws ServiceException {
+
         int situacao = usuario.codigoTipoSituacaoUsuario;
         if (situacao == TipoSituacaoEnum.EmValidacao.getCodigo()) {
             throw new ServiceException(CatalogoMensagensApi.ERR_0005);
@@ -123,17 +137,20 @@ public class AuthService {
         MongoCollection<Document> usuarios = colecaoUsuarios();
         Document filtroAtivo = new Document("_id", usuario.id)
                 .append("codigoTipoSituacaoUsuario", TipoSituacaoEnum.Ativo.getCodigo());
-        LocalDateTime ultimoAcesso = LocalDateTime.now();
+
         Document atualizacao = new Document("tentativasLoginSenhaUsuario", 0)
-                .append("dataUltimoAcessoUsuario", paraDataBson(ultimoAcesso));
+                .append("dataUltimoAcessoUsuario", LocalDateTime.now());
         if (usuarios.updateOne(filtroAtivo, new Document("$set", atualizacao)).getMatchedCount() != 1) {
             throw new ServiceException(CatalogoMensagensApi.ERR_0009);
         }
-        UsuarioEntity atualizado = UsuarioEntity.findById(usuario.id);
-        if (atualizado == null || atualizado.codigoTipoSituacaoUsuario != TipoSituacaoEnum.Ativo.getCodigo()) {
-            throw new ServiceException(CatalogoMensagensApi.ERR_0009);
-        }
-        return criarRespostaLogin(atualizado);
+
+        //Recuperar o último acesso do usuário ou se não existir definir o atual.
+        usuario.dataUltimoAcessoUsuario =
+            usuario.dataUltimoAcessoUsuario == null ?
+            LocalDateTime.now() : usuario.dataUltimoAcessoUsuario;
+
+        acessoUsuarioService.registrarAcesso(usuario.id.toHexString(), ipOrigem, canal, "SENHA");
+        return criarRespostaLogin(usuario);
     }
 
     private void registrarFalhaSenha(UsuarioEntity usuario) throws ServiceException {
@@ -159,7 +176,9 @@ public class AuthService {
         throw new ServiceException(CatalogoMensagensApi.ERR_0011, restantes);
     }
 
-    private LoginResponse autenticarPorCodigo(UsuarioEntity usuario, String codigo) throws ServiceException {
+    private LoginResponse autenticarPorCodigo(UsuarioEntity usuario, String codigo, String ipOrigem,
+            CanalAcessoEnum canal) throws ServiceException {
+
         int situacao = usuario.codigoTipoSituacaoUsuario;
         if (situacao == TipoSituacaoEnum.EmValidacao.getCodigo()) {
             throw new ServiceException(CatalogoMensagensApi.ERR_0012);
@@ -178,20 +197,29 @@ public class AuthService {
 
         Document filtro = new Document("_id", usuario.id)
                 .append("hashCodigoLoginUsuario", usuario.hashCodigoLoginUsuario)
-                .append("codigoTipoSituacaoUsuario", new Document("$in", Arrays.asList(
-                        TipoSituacaoEnum.Ativo.getCodigo(), TipoSituacaoEnum.Bloqueado.getCodigo())));
+                .append("codigoTipoSituacaoUsuario",
+                        new Document("$in", Arrays.asList(
+                        TipoSituacaoEnum.Ativo.getCodigo(), TipoSituacaoEnum.Bloqueado.getCodigo()))
+                );
         Document alteracoes = new Document("codigoTipoSituacaoUsuario", TipoSituacaoEnum.Ativo.getCodigo())
                 .append("isConfirmacaoEmailUsuario", true)
                 .append("tentativasLoginSenhaUsuario", 0)
                 .append("hashCodigoLoginUsuario", null)
                 .append("expiracaoCodigoLoginUsuario", null)
-                .append("dataUltimoAcessoUsuario", paraDataBson(LocalDateTime.now()));
+                .append("dataUltimoAcessoUsuario", LocalDateTime.now());
         if (colecaoUsuarios().updateOne(filtro, new Document("$set", alteracoes)).getMatchedCount() != 1) {
             throw new ServiceException(CatalogoMensagensApi.ERR_0014);
         }
 
-        UsuarioEntity atualizado = UsuarioEntity.findById(usuario.id);
-        return criarRespostaLogin(atualizado);
+        //Recuperar o último acesso do usuário ou se não existir definir o atual.
+        usuario.dataUltimoAcessoUsuario =
+                usuario.dataUltimoAcessoUsuario == null ?
+                        LocalDateTime.now() : usuario.dataUltimoAcessoUsuario;
+
+        acessoUsuarioService.registrarAcesso(
+                usuario.id.toHexString(), ipOrigem, canal, "CODIGO_EMAIL");
+
+        return criarRespostaLogin(usuario);
     }
 
     private LoginResponse criarRespostaLogin(UsuarioEntity usuario) {
@@ -200,7 +228,8 @@ public class AuthService {
                 .groups(Set.of("usuario"))
                 .claim("email", usuario.emailUsuario)
                 .claim("nome", usuario.nomeUsuario)
-                .claim("dataUltimoAcesso", usuario.dataUltimoAcessoUsuario.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
+                .claim("dataUltimoAcesso",
+                        usuario.dataUltimoAcessoUsuario.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
                 .expiresIn(Duration.ofSeconds(expirationSeconds))
                 .sign();
         log.info("Login realizado para usuário com ID: {}", usuario.id);
@@ -211,10 +240,6 @@ public class AuthService {
         String regex = "^" + java.util.regex.Pattern.quote(email) + "$";
         return UsuarioEntity.find("{ 'emailUsuario': { '$regex': ?1, '$options': 'i' } }", regex)
                 .<UsuarioEntity>firstResult();
-    }
-
-    private Date paraDataBson(LocalDateTime dataHora) {
-        return Date.from(dataHora.atZone(java.time.ZoneId.systemDefault()).toInstant());
     }
 
     private MongoCollection<Document> colecaoUsuarios() {

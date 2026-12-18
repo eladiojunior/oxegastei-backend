@@ -3,6 +3,7 @@ package br.com.oxegastei.backend;
 import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Map;
 import java.util.UUID;
+import java.time.Instant;
 import com.mongodb.client.MongoClients;
 import de.bwaldvogel.mongo.MongoServer;
 import de.bwaldvogel.mongo.backend.memory.MemoryBackend;
@@ -27,6 +28,9 @@ import br.com.oxegastei.backend.entites.ReceitaMensalEntity;
 import br.com.oxegastei.backend.models.ReceitaMensalEdicaoModel;
 import br.com.oxegastei.backend.models.LiquidacaoReceitaModel;
 import br.com.oxegastei.backend.services.ReceitaService;
+import br.com.oxegastei.backend.entites.UsuarioEntity;
+import br.com.oxegastei.backend.enums.TipoSituacaoEnum;
+import br.com.oxegastei.backend.helper.UtilHelper;
 
 @QuarkusTest
 @QuarkusTestResource(value = MongoPersistenceTest.IsolatedMongo.class, restrictToAnnotatedClass = true)
@@ -67,8 +71,8 @@ class MongoPersistenceTest {
     }
 
     @Test void isolaDespesasENaturezasEntreUsuarios() {
-        String a = Jwt.issuer("gfin-backend").subject("507f1f77bcf86cd799439011").groups(Set.of("usuario")).sign();
-        String b = Jwt.issuer("gfin-backend").subject("507f1f77bcf86cd799439012").groups(Set.of("usuario")).sign();
+        String a = Jwt.issuer("oxegastei-backend").subject("507f1f77bcf86cd799439011").groups(Set.of("usuario")).sign();
+        String b = Jwt.issuer("oxegastei-backend").subject("507f1f77bcf86cd799439012").groups(Set.of("usuario")).sign();
         var natureza = new NaturezaContaEntity();
         natureza.idUsuario = "507f1f77bcf86cd799439011";
         natureza.nomeNaturezaConta = "Aluguel";
@@ -92,8 +96,8 @@ class MongoPersistenceTest {
     }
 
     @Test void mantemFormasPorUsuario() {
-        String a = Jwt.issuer("gfin-backend").subject("507f1f77bcf86cd799439021").groups(Set.of("usuario")).sign();
-        String b = Jwt.issuer("gfin-backend").subject("507f1f77bcf86cd799439022").groups(Set.of("usuario")).sign();
+        String a = Jwt.issuer("oxegastei-backend").subject("507f1f77bcf86cd799439021").groups(Set.of("usuario")).sign();
+        String b = Jwt.issuer("oxegastei-backend").subject("507f1f77bcf86cd799439022").groups(Set.of("usuario")).sign();
         String corpo = "{\"nomeFormaLancamento\":\"Pix\",\"codigoLancamentoConta\":1,\"codigoSituacaoFormaLancamento\":1}";
         String id = given().auth().oauth2(a).contentType("application/json").body(corpo).post("/api/v1/formas-lancamento").then().statusCode(200).extract().path("data.idFormaLancamento");
         given().auth().oauth2(a).get("/api/v1/formas-lancamento/" + id).then().statusCode(200).body("data.nomeFormaLancamento", is("Pix"));
@@ -108,7 +112,7 @@ class MongoPersistenceTest {
         String email = "teste" + UUID.randomUUID().toString().replace("-", "") + "@exemplo.com";
         String corpo = "{\"nomeUsuario\":\"Pessoa\",\"emailUsuario\":\"" + email + "\",\"senhaUsuario\":\"Senha@123\"}";
         String id = given().contentType("application/json").body(corpo).post("/api/v1/usuarios").then().statusCode(200).extract().path("data.idUsuario");
-        String token = Jwt.issuer("gfin-backend").subject(id).groups(Set.of("usuario")).sign();
+        String token = Jwt.issuer("oxegastei-backend").subject(id).groups(Set.of("usuario")).sign();
         given().auth().oauth2(token).get("/api/v1/formas-lancamento").then().statusCode(200).body("data.size()", is(10));
         given().auth().oauth2(token).get("/api/v1/natureza-conta").then().statusCode(200).body("data.size()", is(13));
         assertThat(FormaLancamentoEntity.count("idUsuario = ?1 and codigoLancamentoConta = ?2", id, 1)).isEqualTo(5);
@@ -149,11 +153,11 @@ class MongoPersistenceTest {
     }
 
     public static class IsolatedMongo implements QuarkusTestResourceLifecycleManager {
-        private final String database = System.getenv("GFIN_TEST_MONGODB_URI") == null ? "gfin_test" : "gfin_test_" + UUID.randomUUID().toString().replace("-", "");
+        private final String database = System.getenv("GASTEI_TEST_MONGODB_URI") == null ? "GASTEI_test" : "GASTEI_test_" + UUID.randomUUID().toString().replace("-", "");
         private MongoServer server;
         private String uri;
         @Override public Map<String, String> start() {
-            uri = System.getenv("GFIN_TEST_MONGODB_URI");
+            uri = System.getenv("GASTEI_TEST_MONGODB_URI");
             if (uri == null || uri.isBlank()) {
                 server = new MongoServer(new MemoryBackend());
                 var address = server.bind();

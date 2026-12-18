@@ -20,10 +20,10 @@ public class CodigoEmailService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String HMAC_ALGORITHM = "HmacSHA256";
 
-    @ConfigProperty(name = "gfin.auth.code-hmac-secret")
+    @ConfigProperty(name = "oxegastei.auth.code-hmac-secret")
     String secret;
 
-    @ConfigProperty(name = "gfin.auth.code-expiration-seconds", defaultValue = "600")
+    @ConfigProperty(name = "oxegastei.auth.code-expiration-seconds", defaultValue = "600")
     long expirationSeconds;
 
     public String gerarCodigo() {
@@ -34,7 +34,7 @@ public class CodigoEmailService {
         try {
             byte[] chave = secret.getBytes(StandardCharsets.UTF_8);
             if (chave.length < 32) {
-                throw new IllegalStateException("GFIN_AUTH_CODE_HMAC_SECRET deve ter pelo menos 32 bytes.");
+                throw new IllegalStateException("GASTEI_AUTH_CODE_HMAC_SECRET deve ter pelo menos 32 bytes.");
             }
             Mac mac = Mac.getInstance(HMAC_ALGORITHM);
             mac.init(new SecretKeySpec(chave, HMAC_ALGORITHM));

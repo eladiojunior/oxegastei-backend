@@ -1,4 +1,4 @@
-use db_gfin;
+use db_oxegastei;
 
 db.createUser({
     user: 'CHANGE_ME_DATABASE_USER',
@@ -6,7 +6,7 @@ db.createUser({
     roles: [
         {
             role: 'readWrite',
-            db: 'db_gfin'
+            db: 'db_oxegastei'
             }
         ]
     });

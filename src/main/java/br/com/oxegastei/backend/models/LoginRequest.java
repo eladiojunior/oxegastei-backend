@@ -4,4 +4,5 @@ public class LoginRequest {
     public String emailUsuario;
     public String senhaUsuario;
     public String codigoToken;
+    public String canalAcesso;
 }

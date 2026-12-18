@@ -41,7 +41,7 @@ O cadastro cria formas ativas particulares: despesa — Dinheiro, Cartão de Cr�
 
 Cria também naturezas ativas: despesa — Alimentação, Educação, Impostos e Taxas, Lazer, Moradia, Saúde, Transporte e Outros; receita — Salário, Investimento, Presente, Trabalho Extra e Outros. A descrição inicial é igual ao nome. Cada usuário recebe cópias próprias, que pode alterar.
 
-O cadastro permanece em validação até confirmar o e-mail. A ativação e os códigos de login expiram em 10 minutos e são armazenados como HMAC, com chave configurada por `GFIN_AUTH_CODE_HMAC_SECRET`. Três falhas de senha bloqueiam o usuário; um login por código válido reativa a conta e zera o contador.
+O cadastro permanece em validação até confirmar o e-mail. A ativação e os códigos de login expiram em 10 minutos e são armazenados como HMAC, com chave configurada por `GASTEI_AUTH_CODE_HMAC_SECRET`. Três falhas de senha bloqueiam o usuário; um login por código válido reativa a conta e zera o contador.
 
 As gravações abrangem vários documentos e não são transacionais no MongoDB standalone. Se a inicialização falhar, o serviço tenta apagar os dados criados e o usuário, mas a limpeza também pode falhar; nesse caso pode ser necessária recuperação manual. A inicialização só ocorre em novos cadastros.
 

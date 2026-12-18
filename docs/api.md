@@ -1,11 +1,17 @@
 # API HTTP
 
-IDs de documentos são strings hexadecimais de 24 caracteres (ObjectId), inclusive referências e o subject do JWT. Prefixo de todas as rotas abaixo: `/api/v1`. JSON é declarado em resources. Cadastro, ativação, login e solicitação de código são públicos; os demais resources exigem grupo JWT `usuario`. Envie `Authorization: Bearer <accessToken>`. O login recebe `emailUsuario` e exatamente um destes campos: `senhaUsuario` ou `codigoToken`. O login retorna `accessToken`, `tokenType`, `expiresIn`, `nomeUsuario` e `emailUsuario`. O token usa o ID do usuário como subject, o emissor configurado e expiração padrão de 3600 segundos.
+IDs de documentos são strings hexadecimais de 24 caracteres (ObjectId), inclusive referências e o subject do JWT. Prefixo de todas as rotas abaixo: `/api/v1`. JSON é declarado em resources. Cadastro, ativação, login e solicitação de código são públicos; os demais resources exigem grupo JWT `usuario`. Envie `Authorization: Bearer <accessToken>`. O login recebe `emailUsuario` e exatamente um destes campos: `senhaUsuario` ou `codigoToken`. O login retorna `accessToken`, `tokenType`, `expiresIn`, `nomeUsuario`, `emailUsuario` e `dataUltimaAutenticacao` (instante do login atual, em ISO-8601 UTC). O token usa o ID do usuário como subject, o emissor configurado e expiração padrão de 3600 segundos.
+
+`POST /auth/login` também aceita `canalAcesso` com `WEB` ou `MOBILE`; clientes antigos podem omitir o campo, que será armazenado como `NAO_INFORMADO`. Cada login concluído gera um registro com IP de origem, canal, método (`SENHA` ou `CODIGO_EMAIL`) e data/hora UTC. O perfil retornado por `GET /usuarios` e `GET /usuarios/{id}` inclui `dataUltimaAutenticacao` em ISO-8601 UTC. Solicitar um código ou falhar na autenticação não cria um registro de acesso.
+
+`GET /usuarios/acessos` retorna o histórico paginado do usuário autenticado, sem aceitar ID de usuário na requisição. Os parâmetros opcionais `pagina` (padrão `0`) e `limite` (padrão `20`, máximo `100`) controlam a paginação; registros vêm do mais recente para o mais antigo e incluem `dataHoraAcesso` (UTC ISO-8601), `ipOrigem`, `canal` e `metodoAutenticacao`. A resposta usa o envelope padrão, com `data` contendo `pagina`, `limite`, `temProximaPagina` e `acessos`.
+
+O IP é capturado do endereço remoto da requisição. O encaminhamento do Quarkus fica desativado por padrão. Atrás de proxy reverso, habilite `QUARKUS_HTTP_PROXY_PROXY_ADDRESS_FORWARDING=true` e configure `QUARKUS_HTTP_PROXY_TRUSTED_PROXIES` com os IPs/CIDRs exatos dos proxies. O padrão confiável local cobre `127.0.0.0/8` e `::1/128`. O proxy precisa substituir ou sanitizar `X-Forwarded-For` usando o IP real da conexão. O backend aceita esse cabeçalho somente quando o endereço do peer é confiável.
 
 | Recurso | Rotas (relativas ao prefixo) |
 |---|---|
 | Autenticação | `POST /auth/login`; `POST /auth/codigo` |
-| Usuários | `GET, POST /usuarios`; `PUT /usuarios/ativar`; `GET, PUT, DELETE /usuarios/{id}` |
+| Usuários | `GET, POST /usuarios`; `GET /usuarios/acessos`; `PUT /usuarios/ativar`; `GET, PUT, DELETE /usuarios/{id}` |
 | Naturezas | `GET, POST /natureza-conta`; `GET, PUT, DELETE /natureza-conta/{id}` |
 | Correntistas | `GET, POST /correntistas`; `GET, PUT, DELETE /correntistas/{id}` |
 | Contas | `GET, POST /contas-correntes`; `GET, PUT, DELETE /contas-correntes/{id}`; `PATCH /contas-correntes/{id}/ativar` e `/desativar` |
@@ -37,7 +43,7 @@ Todas as respostas dos endpoints sob `/api/v1` usam o envelope:
 }
 ```
 
-`data` contém o retorno original do endpoint ou `null`. Cada mensagem distinta de regra de negócio tem um código sequencial de `ERR-0001` a `ERR-0100`, definido junto do texto em `CatalogoMensagensApi`. `ERR-0101` identifica erros de negócio sem código específico; `ERR-0102` identifica falhas inesperadas (HTTP 500); `ERR-0103` e `ERR-0104` identificam, respectivamente, falhas de autenticação (HTTP 401) e autorização (HTTP 403). O envelope é montado por `RespostaApiHelper`. `ALT-0001` está reservado para respostas de sucesso com alerta.
+`data` contém o retorno original do endpoint ou `null`. Cada mensagem distinta de regra de negócio tem um código sequencial de `ERR-0001` a `ERR-0106`, definido junto do texto em `CatalogoMensagensApi`. `ERR-0101` identifica erros de negócio sem código específico; `ERR-0102` identifica falhas inesperadas (HTTP 500); `ERR-0103` e `ERR-0104` identificam, respectivamente, falhas de autenticação (HTTP 401) e autorização (HTTP 403). `ERR-0106` identifica parâmetros inválidos para paginação do histórico de acessos. O envelope é montado por `RespostaApiHelper`. `ALT-0001` está reservado para respostas de sucesso com alerta.
 
 PUT aplica atualizações parciais condicionais em vários services: valores ausentes ou zero podem ser ignorados. Não presuma semântica de substituição completa.
 

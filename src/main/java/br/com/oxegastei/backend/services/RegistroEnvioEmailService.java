@@ -18,7 +18,7 @@ public class RegistroEnvioEmailService {
 
     private static final DateTimeFormatter FORMATO_IDENTIFICADOR = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss");
 
-    @ConfigProperty(name = "gfin.processamento.fuso", defaultValue = "America/Sao_Paulo")
+    @ConfigProperty(name = "oxegastei.processamento.fuso", defaultValue = "America/Sao_Paulo")
     String fusoHorario;
 
     public RegistroEnvioEmailEntity iniciarEnvio(String destinatario, String assunto) {
@@ -56,7 +56,7 @@ public class RegistroEnvioEmailService {
             for (byte valor : hash) {
                 hexadecimal.append("%02x".formatted(valor & 0xff));
             }
-            return "GFIN-%s-%s".formatted(dataHora.format(FORMATO_IDENTIFICADOR), hexadecimal);
+            return "OXE-%s-%s".formatted(dataHora.format(FORMATO_IDENTIFICADOR), hexadecimal);
         } catch (NoSuchAlgorithmException erro) {
             throw new IllegalStateException("SHA-256 indisponível para identificar o envio de e-mail.", erro);
         }

@@ -6,4 +6,5 @@ public class UsuarioModel {
     public String emailUsuario;
     public int codigoTipoSituacaoUsuario;
     public String dataHoraRegistroUsuario;
+    public String dataUltimaAutenticacao;
 }
