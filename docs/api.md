@@ -53,6 +53,8 @@ Formas de lançamento são particulares por usuário: `codigoLancamentoConta` é
 
 Na criação de despesa mensal, `valorDespesa` é o valor total, com até duas casas decimais; quando há parcelas, o total é dividido em centavos e o restante fica na última. Valores já registrados não são alterados.
 
+Quando a senha é alterada por `PUT /api/v1/usuarios/{id}`, o sistema envia um aviso de segurança para o e-mail cadastrado antes da alteração. A mensagem não contém a senha. O envio é registrado em `tb_email_enviado`; falhas ficam com situação `FALHA` e não desfazem a senha alterada.
+
 ## Estorno de liquidação
 
 `POST /api/v1/despesas/mensais/{id}/estornar` e `POST /api/v1/receitas/mensais/{id}/estornar` não exigem corpo e retornam o lançamento atualizado com status 200. É preciso estar autenticado e ser proprietário; lançamento inexistente, de outro usuário, pendente ou alterado concorrentemente resulta em 400. Repetir o estorno de um lançamento pendente não cria outro histórico.

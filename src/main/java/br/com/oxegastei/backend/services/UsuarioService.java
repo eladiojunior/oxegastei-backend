@@ -24,9 +24,13 @@ import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoCollection;
 import org.bson.Document;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @ApplicationScoped
 public class UsuarioService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(UsuarioService.class);
 
     @Inject
     CodigoEmailService codigoEmailService;
@@ -195,6 +199,9 @@ public class UsuarioService {
             throw new ServiceException(CatalogoMensagensApi.ERR_0089, id);
         }
 
+        String emailParaAvisoSenha = entity.emailUsuario;
+        boolean senhaAlterada = model.senhaUsuario != null && !model.senhaUsuario.trim().isEmpty();
+
         if (model.nomeUsuario != null && !model.nomeUsuario.trim().isEmpty()) {
             entity.nomeUsuario = model.nomeUsuario;
         }
@@ -214,6 +221,15 @@ public class UsuarioService {
         }
 
         entity.salvar();
+
+        if (senhaAlterada) {
+            try {
+                emailService.enviarAvisoAlteracaoSenha(emailParaAvisoSenha);
+            } catch (RuntimeException erroEnvio) {
+                LOG.error("Senha alterada, mas o aviso por e-mail não pôde ser enviado para o usuário {}.", id,
+                        erroEnvio);
+            }
+        }
 
         return mapearUsuario(entity);
 
