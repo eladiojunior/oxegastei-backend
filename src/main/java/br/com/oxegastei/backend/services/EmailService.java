@@ -28,19 +28,19 @@ public class EmailService {
     @ConfigProperty(name = "oxegastei.auth.code-expiration-seconds", defaultValue = "600")
     long expirationSeconds;
 
-    public void enviarCodigoAtivacao(String email, String codigo) {
-        enviar(email, "Confirme seu cadastro no Oxe, Gastei", codigo,
+    public void enviarCodigoAtivacao(String idUsuario, String email, String codigo) {
+        enviar(idUsuario, email, "Confirme seu cadastro no Oxe, Gastei", codigo,
                 "Confirme seu cadastro", "Use este código para ativar seu cadastro no Oxe, Gastei!");
     }
 
-    public void enviarCodigoLogin(String email, String codigo) {
-        enviar(email, "Seu código de acesso no Oxe, Gastei", codigo,
+    public void enviarCodigoLogin(String idUsuario, String email, String codigo) {
+        enviar(idUsuario, email, "Seu código de acesso no Oxe, Gastei", codigo,
                 "Seu código de acesso", "Use este código para entrar no Oxe, Gastei!");
     }
 
-    public void enviarAvisoAlteracaoSenha(String email) {
+    public void enviarAvisoAlteracaoSenha(String idUsuario, String email) {
         String assunto = "Aviso de alteração de senha - Oxe, Gastei";
-        RegistroEnvioEmailEntity registro = registroEnvioEmailService.iniciarEnvio(email, assunto);
+        RegistroEnvioEmailEntity registro = registroEnvioEmailService.iniciarEnvio(idUsuario, email, assunto);
         try {
             String texto = montarTextoAvisoAlteracaoSenha(registro);
             String html = montarHtmlAvisoAlteracaoSenha(registro);
@@ -58,9 +58,10 @@ public class EmailService {
         }
     }
 
-    private void enviar(String email, String assunto, String codigo, String titulo, String introducao) {
+    private void enviar(String idUsuario, String email, String assunto, String codigo, String titulo,
+            String introducao) {
         long minutos = Math.max(1, (expirationSeconds + 59) / 60);
-        RegistroEnvioEmailEntity registro = registroEnvioEmailService.iniciarEnvio(email, assunto);
+        RegistroEnvioEmailEntity registro = registroEnvioEmailService.iniciarEnvio(idUsuario, email, assunto);
         try {
             String texto = montarTexto(codigo, minutos, introducao, registro);
             String html = montarHtml(codigo, minutos, titulo, introducao, registro);

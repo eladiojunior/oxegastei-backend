@@ -13,6 +13,8 @@ public class RegistroEnvioEmailEntity extends DocumentoBase {
     @BsonId
     public ObjectId id;
 
+    public String idUsuario;
+
     public String destinatario;
 
     public String assunto;

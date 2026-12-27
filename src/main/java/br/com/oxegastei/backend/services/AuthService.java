@@ -75,7 +75,7 @@ public class AuthService {
         usuario.hashCodigoLoginUsuario = codigoEmailService.gerarHash(email, codigo, "login");
         usuario.expiracaoCodigoLoginUsuario = codigoEmailService.calcularExpiracao();
         usuario.salvar();
-        emailService.enviarCodigoLogin(email, codigo);
+        emailService.enviarCodigoLogin(usuario.id.toHexString(), email, codigo);
         return "Se o e-mail estiver cadastrado e apto para autenticação, um código será enviado.";
     }
 

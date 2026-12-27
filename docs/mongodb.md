@@ -47,7 +47,9 @@ Consulte novamente após o ciclo do monitor TTL: o documento deve desaparecer. A
 
 A aplicação usa uma coleção por entity, nomeada como a antiga tabela SQL (`tb_usuario_sistema`, `tb_natureza_conta`, `tb_agenda_correntista`, `tb_conta_corrente`, `tb_cartao_credito`, `tb_despesa_fixa`, `tb_despesa_mensal`, `tb_historico_despesa_fixa`, `tb_receita_fixa`, `tb_receita_mensal`, `tb_historico_receita_fixa`) e as coleções de auditoria `tb_email_enviado` e `tb_acesso_usuario`. Os campos dos documentos correspondem aos nomes Java das entities, com `_id` BSON ObjectId. Referências são IDs escalares; MongoDB não aplica integridade referencial automaticamente.
 
-`tb_email_enviado` guarda destinatário, assunto, data/hora, zona horária, identificador hash e situação do envio. O conteúdo HTML e o texto das mensagens não são armazenados.
+`tb_email_enviado` guarda ID do usuário, destinatário, assunto, data/hora, zona horária, identificador hash e situação do envio. O conteúdo HTML e o texto das mensagens não são armazenados. A consulta do histórico do usuário usa o ID persistente, mantendo os registros associados mesmo após a alteração do e-mail.
+
+O endpoint paginado de comunicações usa o índice `{ idUsuario: 1, dataHoraEnvio: -1 }`, criado pelo script `docs/scripts/mongodb_email_enviado_index.js`.
 
 Novos documentos recebem ObjectId; a API, o JWT e os campos de referência usam sua representação hexadecimal de 24 caracteres. Documentos antigos com IDs numéricos não são compatíveis e não são migrados automaticamente. Valores monetários das entidades usam `BigDecimal`; modelos da API ainda usam `double`.
 

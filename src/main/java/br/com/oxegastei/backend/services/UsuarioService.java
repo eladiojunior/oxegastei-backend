@@ -18,6 +18,7 @@ import br.com.oxegastei.backend.models.UsuarioEdicaoModel;
 import br.com.oxegastei.backend.models.UsuarioModel;
 import br.com.oxegastei.backend.models.CodigoEmailRequest;
 import br.com.oxegastei.backend.models.PaginaAcessosUsuarioModel;
+import br.com.oxegastei.backend.models.PaginaComunicacoesEmailModel;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import com.mongodb.client.MongoClient;
@@ -37,6 +38,9 @@ public class UsuarioService {
 
     @Inject
     EmailService emailService;
+
+    @Inject
+    RegistroEnvioEmailService registroEnvioEmailService;
 
     @Inject
     AcessoUsuarioService acessoUsuarioService;
@@ -65,6 +69,15 @@ public class UsuarioService {
     public PaginaAcessosUsuarioModel listarAcessosUsuario(String idUsuario, String pagina, String limite)
             throws ServiceException {
         return acessoUsuarioService.listarAcessosUsuario(idUsuario, pagina, limite);
+    }
+
+    public PaginaComunicacoesEmailModel listarComunicacoesEmailUsuario(String idUsuario, String pagina,
+            String limite) throws ServiceException {
+        UsuarioEntity usuario = UsuarioEntity.findById(oid(idUsuario));
+        if (usuario == null) {
+            throw new ServiceException(CatalogoMensagensApi.ERR_0089, idUsuario);
+        }
+        return registroEnvioEmailService.listarComunicacoes(idUsuario, pagina, limite);
     }
 
     public UsuarioModel registrarUsuario(UsuarioEdicaoModel model) throws ServiceException {
@@ -149,7 +162,7 @@ public class UsuarioService {
                 codigoEmailService.gerarHash(usuario.emailUsuario, codigo, "ativacao");
         usuario.expiracaoCodigoAtivacaoUsuario = codigoEmailService.calcularExpiracao();
         usuario.salvar();
-        emailService.enviarCodigoAtivacao(usuario.emailUsuario, codigo);
+        emailService.enviarCodigoAtivacao(usuario.id.toHexString(), usuario.emailUsuario, codigo);
     }
 
     private String normalizarEmail(String email) {
@@ -224,7 +237,7 @@ public class UsuarioService {
 
         if (senhaAlterada) {
             try {
-                emailService.enviarAvisoAlteracaoSenha(emailParaAvisoSenha);
+                emailService.enviarAvisoAlteracaoSenha(id, emailParaAvisoSenha);
             } catch (RuntimeException erroEnvio) {
                 LOG.error("Senha alterada, mas o aviso por e-mail não pôde ser enviado para o usuário {}.", id,
                         erroEnvio);

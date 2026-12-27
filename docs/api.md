@@ -11,7 +11,7 @@ O IP é capturado do endereço remoto da requisição. O encaminhamento do Quark
 | Recurso | Rotas (relativas ao prefixo) |
 |---|---|
 | Autenticação | `POST /auth/login`; `POST /auth/codigo` |
-| Usuários | `GET, POST /usuarios`; `GET /usuarios/acessos`; `PUT /usuarios/ativar`; `GET, PUT, DELETE /usuarios/{id}` |
+| Usuários | `GET, POST /usuarios`; `GET /usuarios/acessos`; `GET /usuarios/comunicacoes-email`; `PUT /usuarios/ativar`; `GET, PUT, DELETE /usuarios/{id}` |
 | Naturezas | `GET, POST /natureza-conta`; `GET, PUT, DELETE /natureza-conta/{id}` |
 | Correntistas | `GET, POST /correntistas`; `GET, PUT, DELETE /correntistas/{id}` |
 | Contas | `GET, POST /contas-correntes`; `GET, PUT, DELETE /contas-correntes/{id}`; `PATCH /contas-correntes/{id}/ativar` e `/desativar` |
@@ -43,7 +43,7 @@ Todas as respostas dos endpoints sob `/api/v1` usam o envelope:
 }
 ```
 
-`data` contém o retorno original do endpoint ou `null`. Cada mensagem distinta de regra de negócio tem um código sequencial de `ERR-0001` a `ERR-0106`, definido junto do texto em `CatalogoMensagensApi`. `ERR-0101` identifica erros de negócio sem código específico; `ERR-0102` identifica falhas inesperadas (HTTP 500); `ERR-0103` e `ERR-0104` identificam, respectivamente, falhas de autenticação (HTTP 401) e autorização (HTTP 403). `ERR-0106` identifica parâmetros inválidos para paginação do histórico de acessos. O envelope é montado por `RespostaApiHelper`. `ALT-0001` está reservado para respostas de sucesso com alerta.
+`data` contém o retorno original do endpoint ou `null`. Cada mensagem distinta de regra de negócio tem um código sequencial de `ERR-0001` a `ERR-0106`, definido junto do texto em `CatalogoMensagensApi`. `ERR-0101` identifica erros de negócio sem código específico; `ERR-0102` identifica falhas inesperadas (HTTP 500); `ERR-0103` e `ERR-0104` identificam, respectivamente, falhas de autenticação (HTTP 401) e autorização (HTTP 403). `ERR-0106` identifica parâmetros inválidos para paginação dos históricos de acessos e comunicações por e-mail. O envelope é montado por `RespostaApiHelper`. `ALT-0001` está reservado para respostas de sucesso com alerta.
 
 PUT aplica atualizações parciais condicionais em vários services: valores ausentes ou zero podem ser ignorados. Não presuma semântica de substituição completa.
 
@@ -54,6 +54,10 @@ Formas de lançamento são particulares por usuário: `codigoLancamentoConta` é
 Na criação de despesa mensal, `valorDespesa` é o valor total, com até duas casas decimais; quando há parcelas, o total é dividido em centavos e o restante fica na última. Valores já registrados não são alterados.
 
 Quando a senha é alterada por `PUT /api/v1/usuarios/{id}`, o sistema envia um aviso de segurança para o e-mail cadastrado antes da alteração. A mensagem não contém a senha. O envio é registrado em `tb_email_enviado`; falhas ficam com situação `FALHA` e não desfazem a senha alterada.
+
+## Histórico de comunicações por e-mail
+
+`GET /api/v1/usuarios/comunicacoes-email` retorna as comunicações vinculadas ao ID do usuário autenticado. O vínculo permanece após a alteração do endereço de e-mail. Os parâmetros opcionais `pagina` (padrão `0`) e `limite` (padrão `20`, máximo `100`) controlam a paginação; os registros vêm do mais recente para o mais antigo. Cada item apresenta destinatário, assunto, data/hora conforme armazenada, fuso, identificador e situação (`ENVIADO`, `FALHA` ou `ENVIANDO`). O envelope contém `pagina`, `limite`, `temProximaPagina` e `comunicacoes` em `data`. O conteúdo das mensagens não é armazenado nem retornado.
 
 ## Estorno de liquidação
 

@@ -82,6 +82,28 @@ public class UsuarioResource {
     }
 
     @GET
+    @Path("/comunicacoes-email")
+    @RolesAllowed("usuario")
+    @SecurityRequirement(name = "bearerAuth")
+    @APIResponse(responseCode = "200", description = "Comunicações por e-mail destinadas ao usuário autenticado.")
+    @APIResponse(responseCode = "400", description = "Parâmetros de paginação inválidos.")
+    @APIResponse(responseCode = "500", description = "Erro ao recuperar as comunicações por e-mail.")
+    @Operation(summary = "Listar comunicações por e-mail", description = "Retorna as comunicações enviadas ao e-mail cadastrado na conta autenticada, da mais recente para a mais antiga.")
+    public Response listarComunicacoesEmail(
+            @DefaultValue("0") @QueryParam("pagina") String pagina,
+            @DefaultValue("20") @QueryParam("limite") String limite) {
+        try {
+            return Response.ok(usuarioService.listarComunicacoesEmailUsuario(
+                    idUsuarioLogado(), pagina, limite)).build();
+        } catch (ServiceException regra) {
+            return Response.status(Status.BAD_REQUEST).entity(ResultApiHelper.toResponseRegra(regra)).build();
+        } catch (Exception erro) {
+            log.error("Erro ao recuperar comunicações por e-mail do usuário.", erro);
+            return Response.serverError().entity(ResultApiHelper.toResponseErro(erro)).build();
+        }
+    }
+
+    @GET
     @RolesAllowed("usuario")
     @SecurityRequirement(name = "bearerAuth")
     @Path("/{id}")
