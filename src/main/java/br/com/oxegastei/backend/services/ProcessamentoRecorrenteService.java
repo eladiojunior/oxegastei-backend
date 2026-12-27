@@ -1,12 +1,10 @@
 package br.com.oxegastei.backend.services;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.LocalDateTime;
-import java.util.Arrays;
+import java.util.List;
 
 import org.bson.types.ObjectId;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -19,6 +17,7 @@ import br.com.oxegastei.backend.entites.DespesaFixaEntity;
 import br.com.oxegastei.backend.entites.DespesaMensalEntity;
 import br.com.oxegastei.backend.entites.ReceitaFixaEntity;
 import br.com.oxegastei.backend.entites.ReceitaMensalEntity;
+import br.com.oxegastei.backend.helper.Identificadores;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -29,11 +28,21 @@ public class ProcessamentoRecorrenteService {
     @ConfigProperty(name = "oxegastei.processamento.fuso", defaultValue = "America/Sao_Paulo")
     String fuso;
 
-    public YearMonth mesCorrente() { return YearMonth.now(ZoneId.of(fuso)); }
+    private LocalDate hoje() { return LocalDate.now(ZoneId.of(fuso)); }
+
+    /** O próximo mês entra nos últimos dias do atual, para que o alerta antecipado encontre o lançamento. */
+    public List<YearMonth> competencias(LocalDate hoje) {
+        YearMonth atual = YearMonth.from(hoje);
+        YearMonth limite = YearMonth.from(hoje.plusDays(PreferenciaNotificacaoService.DIAS_ANTECEDENCIA_MAXIMO));
+        return limite.equals(atual) ? List.of(atual) : List.of(atual, limite);
+    }
 
     @Scheduled(every = "${oxegastei.processamento.intervalo:30m}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
-    void executarAgendado() {
-        YearMonth mes = mesCorrente();
+    void executarAgendado() { processar(hoje()); }
+
+    public void processar(LocalDate hoje) { competencias(hoje).forEach(this::processarCompetencia); }
+
+    private void processarCompetencia(YearMonth mes) {
         log.info("Processamento recorrente iniciado: competencia={}", mes);
         int[] resultado = new int[3];
         try {
@@ -48,8 +57,8 @@ public class ProcessamentoRecorrenteService {
         }
     }
 
-    public void processarNovaDespesa(DespesaFixaEntity fixa) { processarDespesaComLog(fixa, mesCorrente(), new int[3]); }
-    public void processarNovaReceita(ReceitaFixaEntity fixa) { processarReceitaComLog(fixa, mesCorrente(), new int[3]); }
+    public void processarNovaDespesa(DespesaFixaEntity fixa) { competencias(hoje()).forEach(mes -> processarDespesaComLog(fixa, mes, new int[3])); }
+    public void processarNovaReceita(ReceitaFixaEntity fixa) { competencias(hoje()).forEach(mes -> processarReceitaComLog(fixa, mes, new int[3])); }
 
     private void processarDespesaComLog(DespesaFixaEntity fixa, YearMonth mes, int[] resultado) {
         try {
@@ -74,7 +83,7 @@ public class ProcessamentoRecorrenteService {
         LocalDateTime inicio = mes.atDay(1).atStartOfDay(), fim = mes.plusMonths(1).atDay(1).atStartOfDay();
         if (DespesaMensalEntity.count("{ 'idUsuario': ?1, 'idDespesaFixa': ?2, 'dataVencimentoDespesa': { '$gte': ?3, '$lt': ?4 } }", fixa.idUsuario, idFixa, inicio, fim) > 0) return false;
         var mensal = new DespesaMensalEntity();
-        mensal.id = identificador("despesa", fixa.idUsuario, idFixa, mes);
+        mensal.id = Identificadores.deterministico("despesa", fixa.idUsuario, idFixa, mes.toString());
         mensal.idUsuario = fixa.idUsuario;
         mensal.idDespesaFixa = idFixa;
         mensal.idNaturezaContaDespesa = fixa.idNaturezaContaDespesaFixa;
@@ -92,7 +101,7 @@ public class ProcessamentoRecorrenteService {
         LocalDateTime inicio = mes.atDay(1).atStartOfDay(), fim = mes.plusMonths(1).atDay(1).atStartOfDay();
         if (ReceitaMensalEntity.count("{ 'idUsuario': ?1, 'idReceitaFixa': ?2, 'dataRecebimentoReceita': { '$gte': ?3, '$lt': ?4 } }", fixa.idUsuario, idFixa, inicio, fim) > 0) return false;
         var mensal = new ReceitaMensalEntity();
-        mensal.id = identificador("receita", fixa.idUsuario, idFixa, mes);
+        mensal.id = Identificadores.deterministico("receita", fixa.idUsuario, idFixa, mes.toString());
         mensal.idUsuario = fixa.idUsuario;
         mensal.idReceitaFixa = idFixa;
         mensal.idNaturezaContaReceita = fixa.idNaturezaContaReceitaFixa;
@@ -104,12 +113,5 @@ public class ProcessamentoRecorrenteService {
 
     private void validar(ObjectId id, String usuario, int dia) {
         if (id == null || usuario == null || usuario.isBlank() || dia < 1 || dia > 31) throw new IllegalArgumentException("Lancamento fixo sem identificador, usuario ou dia valido");
-    }
-
-    private ObjectId identificador(String tipo, String usuario, String fixa, YearMonth mes) {
-        try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest((tipo + ":" + usuario + ":" + fixa + ":" + mes).getBytes(StandardCharsets.UTF_8));
-            return new ObjectId(Arrays.copyOf(hash, 12));
-        } catch (NoSuchAlgorithmException erro) { throw new IllegalStateException(erro); }
     }
 }

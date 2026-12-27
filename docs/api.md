@@ -19,6 +19,7 @@ O IP é capturado do endereço remoto da requisição. O encaminhamento do Quark
 | Formas de lançamento | `GET, POST /formas-lancamento`; `GET, PUT, DELETE /formas-lancamento/{id}` |
 | Despesas | `GET, POST /despesas/fixas`; `GET, PUT, DELETE /despesas/fixas/{id}`; `GET, POST /despesas/mensais`; `GET, PUT, DELETE /despesas/mensais/{id}`; `POST /despesas/mensais/{id}/liquidar` |
 | Receitas | `GET, POST /receitas/fixas`; `GET, PUT, DELETE /receitas/fixas/{id}`; `GET, POST /receitas/mensais`; `GET, PUT, DELETE /receitas/mensais/{id}`; `POST /receitas/mensais/{id}/liquidar` |
+| Notificações | `GET /notificacoes`; `GET /notificacoes/pendentes`; `POST /notificacoes/exibidas`; `GET /notificacoes/{id}`; `PUT /notificacoes/{id}/leitura`; `PUT /notificacoes/leitura`; `GET, PUT /notificacoes/preferencias` |
 
 Listagens mensais recebem `mes` e `ano` na query. Edição de fixa aceita `hasGravarHistorico` (booleano). Consulte os models de edição e liquidação para campos e tipos; OpenAPI é gerada das anotações, mas não substitui a leitura das validações nos services. Data de vencimento/recebimento mensal usa `yyyy-MM-dd`; validade de cartão usa `MM/yyyy`. O POST de despesa mensal retorna lista, inclusive para uma parcela; POST de receita mensal retorna objeto.
 
@@ -43,7 +44,7 @@ Todas as respostas dos endpoints sob `/api/v1` usam o envelope:
 }
 ```
 
-`data` contém o retorno original do endpoint ou `null`. Cada mensagem distinta de regra de negócio tem um código sequencial de `ERR-0001` a `ERR-0106`, definido junto do texto em `CatalogoMensagensApi`. `ERR-0101` identifica erros de negócio sem código específico; `ERR-0102` identifica falhas inesperadas (HTTP 500); `ERR-0103` e `ERR-0104` identificam, respectivamente, falhas de autenticação (HTTP 401) e autorização (HTTP 403). `ERR-0106` identifica parâmetros inválidos para paginação dos históricos de acessos e comunicações por e-mail. O envelope é montado por `RespostaApiHelper`. `ALT-0001` está reservado para respostas de sucesso com alerta.
+`data` contém o retorno original do endpoint ou `null`. Cada mensagem distinta de regra de negócio tem um código sequencial de `ERR-0001` a `ERR-0111`, definido junto do texto em `CatalogoMensagensApi`. `ERR-0101` identifica erros de negócio sem código específico; `ERR-0102` identifica falhas inesperadas (HTTP 500); `ERR-0103` e `ERR-0104` identificam, respectivamente, falhas de autenticação (HTTP 401) e autorização (HTTP 403). `ERR-0106` identifica parâmetros inválidos para paginação dos históricos de acessos, comunicações por e-mail e notificações. O envelope é montado por `RespostaApiHelper`. `ALT-0001` está reservado para respostas de sucesso com alerta.
 
 PUT aplica atualizações parciais condicionais em vários services: valores ausentes ou zero podem ser ignorados. Não presuma semântica de substituição completa.
 
@@ -58,6 +59,71 @@ Quando a senha é alterada por `PUT /api/v1/usuarios/{id}`, o sistema envia um a
 ## Histórico de comunicações por e-mail
 
 `GET /api/v1/usuarios/comunicacoes-email` retorna as comunicações vinculadas ao ID do usuário autenticado. O vínculo permanece após a alteração do endereço de e-mail. Os parâmetros opcionais `pagina` (padrão `0`) e `limite` (padrão `20`, máximo `100`) controlam a paginação; os registros vêm do mais recente para o mais antigo. Cada item apresenta destinatário, assunto, data/hora conforme armazenada, fuso, identificador e situação (`ENVIADO`, `FALHA` ou `ENVIANDO`). O envelope contém `pagina`, `limite`, `temProximaPagina` e `comunicacoes` em `data`. O conteúdo das mensagens não é armazenado nem retornado.
+
+## Notificações
+
+Todas as rotas usam o usuário do JWT. Uma notificação inexistente, inválida ou de outro usuário retorna 400 com `ERR-0109`.
+
+| Rota | Entrada | `data` da resposta |
+|---|---|---|
+| `GET /notificacoes/pendentes` | – | `totalNaoLidas`, `totalPendentes` e até 20 `notificacoes` ativas ainda não exibidas |
+| `POST /notificacoes/exibidas` | `{ "idsNotificacoes": ["..."] }`, de 1 a 100 (`ERR-0110`) | `null` |
+| `GET /notificacoes` | `pagina` (padrão `0`) e `limite` (padrão `20`, máximo `100`) | `pagina`, `limite`, `temProximaPagina` e `notificacoes`, da mais recente para a mais antiga, inclusive encerradas |
+| `GET /notificacoes/{id}` | – | A notificação e `lancamento` |
+| `PUT /notificacoes/{id}/leitura` | Sem corpo | `null` |
+| `PUT /notificacoes/leitura` | Sem corpo; marca todas | `null` |
+| `GET /notificacoes/preferencias` | – | Preferências e opções permitidas |
+| `PUT /notificacoes/preferencias` | `despesa` e/ou `receita`; valores ausentes são mantidos | Preferências atualizadas |
+
+Exemplo de `GET /notificacoes/{id}`. As listas trazem os mesmos campos, exceto `lancamento`:
+
+```json
+{
+  "idNotificacao": "65f0c0a1b2c3d4e5f6a7b8c9",
+  "categoria": "VENCIMENTO",
+  "titulo": "Despesa vence hoje",
+  "mensagem": "A despesa \"Aluguel\", no valor de R$ 1.250,50, vence em 10/03/2027.",
+  "destino": "DESPESAS_MENSAIS",
+  "situacao": "ATIVA",
+  "tipoOrigem": "DESPESA_MENSAL",
+  "idOrigem": "65f0c0a1b2c3d4e5f6a7b8d0",
+  "tipoAlerta": "VENCE_HOJE",
+  "dataVencimento": "2027-03-10",
+  "valor": 1250.50,
+  "dataHoraCriacao": "2027-03-10T09:00:12",
+  "zonaHoraria": "America/Sao_Paulo",
+  "lida": false,
+  "lancamento": {
+    "idLancamento": "65f0c0a1b2c3d4e5f6a7b8d0",
+    "descricao": "Aluguel",
+    "dataVencimento": "2027-03-10",
+    "valor": 1250.50,
+    "liquidado": false
+  }
+}
+```
+
+- `categoria`: `VENCIMENTO`; `AVISO_SISTEMA` e `PUBLICIDADE` estão reservadas. Nelas, os campos de origem e vencimento podem ser nulos.
+- `tipoAlerta`: `A_VENCER`, `VENCE_HOJE` ou `VENCIDA` (somente despesa).
+- `destino`: `DESPESAS_MENSAIS` ou `RECEITAS_MENSAIS`; o cliente deve tolerar valores novos.
+- `situacao`: `ENCERRADA` indica alerta que perdeu a validade, por liquidação, exclusão, mudança de data ou passagem para a próxima etapa. Encerradas não entram nos totais, mesmo sem leitura.
+- `lancamento` traz o estado atual e é `null` quando o lançamento foi excluído. Pode divergir do texto da notificação.
+- `dataHoraCriacao` é horário local de `zonaHoraria`, sem sufixo de fuso; exiba sem converter.
+
+Consultar o detalhe não marca como lida; use a rota de leitura, que também confirma a exibição. A confirmação em `/exibidas` vale para todos os dispositivos do usuário e ignora IDs que não sejam dele. Um lançamento estornado pode reativar a mesma notificação, que volta como pendente e não lida.
+
+Preferências:
+
+```json
+{
+  "despesa": { "diasAntecedencia": 1, "horaAviso": 9 },
+  "receita": { "diasAntecedencia": 1, "horaAviso": 9 },
+  "opcoesDiasAntecedencia": [1, 2, 3],
+  "opcoesHoraAviso": [9, 10, 11, 12]
+}
+```
+
+O `PUT` recebe apenas `despesa` e `receita`. Valores fora das opções retornam `ERR-0107` (antecedência) ou `ERR-0108` (hora); corpo sem preferências, `ERR-0111`.
 
 ## Estorno de liquidação
 

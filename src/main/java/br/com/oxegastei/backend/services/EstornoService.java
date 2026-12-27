@@ -14,6 +14,7 @@ import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.Decimal128;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import br.com.oxegastei.backend.enums.TipoOrigemNotificacaoEnum;
 import br.com.oxegastei.backend.infra.ServiceException;
 import br.com.oxegastei.backend.helper.CatalogoMensagensApi;
 import br.com.oxegastei.backend.models.HistoricoEstornoModel;
@@ -21,6 +22,7 @@ import br.com.oxegastei.backend.models.HistoricoEstornoModel;
 @ApplicationScoped
 public class EstornoService {
     @Inject MongoClient mongo;
+    @Inject NotificacaoService notificacoes;
     @ConfigProperty(name = "quarkus.mongodb.database") String banco;
     private MongoCollection<Document> colecao(boolean despesa) { return mongo.getDatabase(banco).getCollection(despesa ? "tb_despesa_mensal" : "tb_receita_mensal"); }
     private String estado(boolean despesa) { return despesa ? "hasDespesaLiquidada" : "isReceitaLiquidada"; }
@@ -33,12 +35,14 @@ public class EstornoService {
             Updates.set("valorTotalLiquidacaoDespesa", new Decimal128(valorOriginal.subtract(desconto).add(juros))));
         var filtro = Filters.and(dono(id, usuario), Filters.ne("hasDespesaLiquidada", true), Filters.eq("valorDespesa", new Decimal128(valorOriginal)));
         if (colecao(true).updateOne(filtro, alteracoes).getModifiedCount() != 1) throw new ServiceException(CatalogoMensagensApi.ERR_0057);
+        notificacoes.encerrarDaOrigem(TipoOrigemNotificacaoEnum.DESPESA_MENSAL, id);
     }
     public void liquidarReceita(String id, String usuario, String forma, java.math.BigDecimal total) throws ServiceException {
         var filtro = Filters.and(dono(id, usuario), Filters.ne("isReceitaLiquidada", true));
         var alteracoes = Updates.combine(Updates.set("isReceitaLiquidada", true), Updates.set("versaoLiquidacao", new org.bson.types.ObjectId().toHexString()), Updates.set("dataHoraLiquidacaoReceita", new Date()),
             Updates.set("idFormaLancamento", forma), Updates.set("valorTotalLiquidacaoReceita", new Decimal128(total)));
         if (colecao(false).updateOne(filtro, alteracoes).getModifiedCount() != 1) throw new ServiceException(CatalogoMensagensApi.ERR_0057);
+        notificacoes.encerrarDaOrigem(TipoOrigemNotificacaoEnum.RECEITA_MENSAL, id);
     }
 
     private Bson historicoIgual(java.util.List<?> historico) {
@@ -49,16 +53,19 @@ public class EstornoService {
         Bson filtro = Filters.and(dono(entidade.id.toHexString(), entidade.idUsuario), Filters.ne("hasDespesaLiquidada", true), historicoIgual(entidade.historicoEstornos));
         if (br.com.oxegastei.backend.entites.DespesaMensalEntity.<br.com.oxegastei.backend.entites.DespesaMensalEntity>mongoCollection().replaceOne(filtro, entidade).getMatchedCount() != 1)
             throw new ServiceException(CatalogoMensagensApi.ERR_0058);
+        notificacoes.encerrarDeOutroVencimento(TipoOrigemNotificacaoEnum.DESPESA_MENSAL, entidade.id.toHexString(), entidade.dataVencimentoDespesa.toLocalDate());
     }
     public void atualizarReceita(br.com.oxegastei.backend.entites.ReceitaMensalEntity entidade) throws ServiceException {
         Bson filtro = Filters.and(dono(entidade.id.toHexString(), entidade.idUsuario), Filters.ne("isReceitaLiquidada", true), historicoIgual(entidade.historicoEstornos));
         if (br.com.oxegastei.backend.entites.ReceitaMensalEntity.<br.com.oxegastei.backend.entites.ReceitaMensalEntity>mongoCollection().replaceOne(filtro, entidade).getMatchedCount() != 1)
             throw new ServiceException(CatalogoMensagensApi.ERR_0058);
+        notificacoes.encerrarDeOutroVencimento(TipoOrigemNotificacaoEnum.RECEITA_MENSAL, entidade.id.toHexString(), entidade.dataRecebimentoReceita.toLocalDate());
     }
     public void excluirPendente(String id, String usuario, boolean despesa) throws ServiceException {
         Bson filtro = Filters.and(dono(id, usuario), Filters.ne(estado(despesa), true), historicoIgual(null));
         if (colecao(despesa).deleteOne(filtro).getDeletedCount() != 1)
             throw new ServiceException(CatalogoMensagensApi.ERR_0059);
+        notificacoes.encerrarDaOrigem(despesa ? TipoOrigemNotificacaoEnum.DESPESA_MENSAL : TipoOrigemNotificacaoEnum.RECEITA_MENSAL, id);
     }
 
     public void estornar(String id, String usuario, boolean despesa) throws ServiceException {

@@ -128,6 +128,18 @@ public final class CatalogoMensagensApi {
     public static final MensagemCatalogada ERR_0106 = new MensagemCatalogada(
             "ERR-0106", "Paginacao invalida. Use pagina >= 0 e limite entre 1 e 100.");
 
+    public static final MensagemCatalogada ERR_0107 = new MensagemCatalogada(
+            "ERR-0107", "Antecedência do alerta inválida (%s). Use 1, 2 ou 3 dias.");
+    public static final MensagemCatalogada ERR_0108 = new MensagemCatalogada(
+            "ERR-0108", "Hora do alerta inválida (%s). Use 9, 10, 11 ou 12.");
+
+    public static final MensagemCatalogada ERR_0109 = new MensagemCatalogada(
+            "ERR-0109", "Notificação não identificada pelo ID %s.");
+    public static final MensagemCatalogada ERR_0110 = new MensagemCatalogada(
+            "ERR-0110", "Informe de 1 a 100 notificações exibidas.");
+    public static final MensagemCatalogada ERR_0111 = new MensagemCatalogada(
+            "ERR-0111", "Informe as preferências de despesa, de receita ou de ambas.");
+
     private CatalogoMensagensApi() {
     }
 }

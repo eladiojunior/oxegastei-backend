@@ -47,8 +47,32 @@ As gravações abrangem vários documentos e não são transacionais no MongoDB 
 
 ## Processamento de lançamentos fixos
 
-O scheduler executa no intervalo definido por `gfin.processamento.intervalo` (padr?o `30m`) e a criação de uma fixa dispara seu processamento imediatamente. O fuso é `America/Sao_Paulo` por padrão, configurável por `gfin.processamento.fuso`. Apenas o mês corrente é processado; não há recuperação automática de meses passados. Dias superiores ao último dia do mês são ajustados ao último dia. Valores, descrição, natureza, usuário e vínculo com a fixa são copiados; a despesa copia também a forma de lançamento. Receita fixa não possui forma, portanto a receita gerada fica sem forma até sua liquidação. Os lançamentos são criados não liquidados.
+O scheduler executa no intervalo definido por `gfin.processamento.intervalo` (padr?o `30m`) e a criação de uma fixa dispara seu processamento imediatamente. O fuso é `America/Sao_Paulo` por padrão, configurável por `gfin.processamento.fuso`. O mês corrente é processado e, nos três últimos dias do mês, também o seguinte, para que os alertas antecipados encontrem os lançamentos do início do mês. Não há recuperação automática de meses passados. Dias superiores ao último dia do mês são ajustados ao último dia. Valores, descrição, natureza, usuário e vínculo com a fixa são copiados; a despesa copia também a forma de lançamento. Receita fixa não possui forma, portanto a receita gerada fica sem forma até sua liquidação. Os lançamentos são criados não liquidados.
 
 O processamento confere se já existe mensal vinculado à fixa e ao usuário no mês; o `_id` determinístico de geração também evita duplicidade entre processadores concorrentes. Falhas individuais são registradas no console e tentadas novamente na execução seguinte. Exclusões de mensais não liquidadas podem ser revertidas pela próxima execução, se a fixa permanecer ativa. A verificação e a criação de mensal manual vinculada não são uma operação atômica conjunta com o job.
 
 A referência C# recalcula o valor da despesa fixa com base nos pagamentos anteriores; essa alteração automática de valor não foi adotada. O serviço não possui histórico persistente da execução: início, resultado por registro, resumo e falhas são enviados ao log.
+
+## Alertas de vencimento
+
+O `AlertaVencimentoService` executa no intervalo `oxegastei.notificacao.intervalo` (padrão `5m`), no fuso do processamento, e grava em `tb_notificacao`. A antecedência e a hora vêm das preferências do usuário, separadas para despesa e receita.
+
+| Alerta | Emissão, a partir da hora escolhida | Validade |
+|---|---|---|
+| `A_VENCER` | Da antecedência escolhida até a véspera | Até a véspera |
+| `VENCE_HOJE` | No dia do vencimento | Até o fim do dia |
+| `VENCIDA` | Somente despesa, a partir do dia seguinte | Até a despesa ser resolvida |
+
+- Cada alerta é emitido uma vez por lançamento e vencimento. O de vencida é recuperado até três dias após o vencimento e não é emitido para despesa cadastrada depois de vencer.
+- Usuários ativos e bloqueados são notificados; inativos e em validação, não.
+- Liquidar ou excluir encerra os alertas; mudar o vencimento encerra os da data antiga. Se isso falhar, a operação financeira é mantida e o ciclo seguinte corrige.
+- Estornar reativa o alerta ainda aplicável no ciclo seguinte. Mudar valor ou descrição atualiza o texto sem exibir o alerta novamente.
+
+### E-mail-resumo
+
+O `ResumoVencimentoService` usa o mesmo intervalo e as mesmas regras e envia no máximo um e-mail por usuário e dia, com todos os alertas ainda não comunicados por e-mail.
+
+- O envio ocorre na primeira hora escolhida entre os alertas do dia. Se a despesa avisa às 12h e a receita às 10h, e há as duas, o resumo sai às 10h com ambas.
+- Sem alerta novo, não há e-mail. Lançamentos cadastrados depois do resumo do dia aparecem somente na aplicação; se ainda aplicáveis, entram no do dia seguinte.
+- Em caso de falha, há até cinco tentativas no dia, com 30 minutos de intervalo. Três falhas seguidas interrompem o ciclo.
+- Cada tentativa fica registrada em `tb_email_enviado` e aparece no histórico de comunicações do usuário.

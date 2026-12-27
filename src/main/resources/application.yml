@@ -48,6 +48,8 @@ oxegastei:
   processamento:
     fuso: ${GASTEI_PROCESSAMENTO_FUSO:America/Sao_Paulo}
     intervalo: ${GASTEI_PROCESSAMENTO_INTERVALO:5m}
+  notificacao:
+    intervalo: ${GASTEI_NOTIFICACAO_INTERVALO:5m}
 
 "%test":
   quarkus:
@@ -55,8 +57,8 @@ oxegastei:
       database: db_gastei_test
     scheduler:
       enabled: false
-  mailer:
-    mock: true
-  oxigastei:
+    mailer:
+      mock: true
+  oxegastei:
     auth:
       code-hmac-secret: oxegatei-test-hmac-secret-change-before-use

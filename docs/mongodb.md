@@ -51,6 +51,12 @@ A aplicação usa uma coleção por entity, nomeada como a antiga tabela SQL (`t
 
 O endpoint paginado de comunicações usa o índice `{ idUsuario: 1, dataHoraEnvio: -1 }`, criado pelo script `docs/scripts/mongodb_email_enviado_index.js`.
 
+`tb_preferencia_notificacao` guarda a antecedência (1 a 3 dias) e a hora (9 a 12) dos alertas de despesa e de receita. O `_id` é o próprio ID do usuário. Sem documento, valem os padrões: 1 dia e 9h.
+
+`tb_notificacao` guarda as notificações de qualquer origem, separadas por `categoria` (`VENCIMENTO`; `AVISO_SISTEMA` e `PUBLICIDADE` reservadas para uso futuro). O `_id` é derivado do usuário, da categoria e da chave do evento, o que impede duplicidade. Os horários são locais e acompanham `zonaHoraria`, como em `tb_email_enviado`. O script `docs/scripts/mongodb_notificacao_index.js` cria os índices de consulta, os de lançamentos pendentes por vencimento e a retenção de 180 dias.
+
+`tb_resumo_email` controla o e-mail-resumo diário: situação, tentativas e chaves dos alertas incluídos. O `_id` é derivado do usuário e do dia, e a retenção é de 30 dias, criada pelo mesmo script das notificações.
+
 Novos documentos recebem ObjectId; a API, o JWT e os campos de referência usam sua representação hexadecimal de 24 caracteres. Documentos antigos com IDs numéricos não são compatíveis e não são migrados automaticamente. Valores monetários das entidades usam `BigDecimal`; modelos da API ainda usam `double`.
 
 A instância identificada como standalone não oferece transações entre documentos. Criação de parcelas e histórico podem ser parciais; a aplicação não implementa compensação. Trate consistência antes de usar em produção.
