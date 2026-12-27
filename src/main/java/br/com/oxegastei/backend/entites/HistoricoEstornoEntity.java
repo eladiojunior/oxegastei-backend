@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 public class HistoricoEstornoEntity {
  public Date dataHoraEstorno;
  public Date dataHoraLiquidacao;
+ public java.time.LocalDate dataLiquidacao;
  public String idFormaLancamento;
  public String codigoVinculoFormaLiquidacao;
  public BigDecimal valorTotalLiquidacao;

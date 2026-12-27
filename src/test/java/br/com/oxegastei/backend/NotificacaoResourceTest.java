@@ -100,7 +100,7 @@ class NotificacaoResourceTest {
                 .body("data.lancamento.descricao", is("Internet")).body("data.lancamento.liquidado", is(false));
 
         estornos.liquidarDespesa(despesa.id.toHexString(), usuario, "forma", null, BigDecimal.ZERO, BigDecimal.ZERO,
-                despesa.valorDespesa);
+                despesa.valorDespesa, null);
         como(usuario).get(BASE + "/" + id).then()
                 .body("data.situacao", is("ENCERRADA")).body("data.lancamento.liquidado", is(true));
         como(usuario).get(BASE + "/pendentes").then().body("data.totalNaoLidas", is(0));

@@ -5,6 +5,11 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 public class HistoricoEstornoModel {
     public String dataHoraEstorno;
     public String dataHoraLiquidacao;
+
+    @jakarta.json.bind.annotation.JsonbProperty(nillable = true)
+    @org.eclipse.microprofile.openapi.annotations.media.Schema(format = "date", nullable = true,
+            description = "Data efetiva do pagamento ou recebimento (yyyy-MM-dd).")
+    public String dataLiquidacao;
     public String idFormaLancamento;
     public String codigoVinculoFormaLiquidacao;
     public BigDecimal valorTotalLiquidacao;

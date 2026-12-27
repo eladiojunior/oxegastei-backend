@@ -15,6 +15,11 @@ public class DespesaMensalModel {
     public boolean hasDespesaLiquidada;
     public String textoObservacaoDespesa;
     public String dataHoraLiquidacaoDespesa;
+
+    @jakarta.json.bind.annotation.JsonbProperty(nillable = true)
+    @org.eclipse.microprofile.openapi.annotations.media.Schema(format = "date", nullable = true,
+            description = "Data efetiva do pagamento ou recebimento (yyyy-MM-dd).")
+    public String dataLiquidacao;
     public double valorDescontoLiquidacaoDespesa;
     public double valorMultaJurosLiquidacaoDespesa;
     public double valorTotalLiquidacaoDespesa;

@@ -64,3 +64,19 @@ A instância identificada como standalone não oferece transações entre docume
 O backend filtra documentos pelo `idUsuario` do JWT, inclusive naturezas. Documentos antigos sem proprietário não aparecem; revise e migre-os explicitamente antes da troca. Novos históricos registram `idUsuario`.
 
 Os nomes de cole??es s?o min?sculos e mant?m o prefixo `tb_`. MongoDB diferencia mai?sculas de min?sculas: cole??es antigas em mai?sculas n?o s?o renomeadas nem acessadas automaticamente.
+
+## Busca de lançamentos
+
+A busca (`POST /api/v1/busca/lancamentos`) exige MongoDB 4.4 ou superior, por causa de `$unionWith`. Aplique os índices de proprietário e data:
+
+```powershell
+mongosh "<URI-do-banco>" --file docs/scripts/mongodb_busca_index.js
+```
+
+Não há migração. A busca sem acentos usa uma expressão regular gerada a partir do termo (classes de letras acentuadas e marcas combinantes), então vale para registros antigos e novos sem campos normalizados. Essa expressão não usa índice no texto: o índice restringe por usuário e período, e o termo é testado nos documentos restantes.
+
+Os testes da busca iniciam um MongoDB 8.0 temporário (`de.flapdoodle.embed.mongo`, somente teste), porque o servidor em memória dos demais testes não implementa `$unionWith`. A primeira execução baixa o binário e precisa de internet.
+
+## Data efetiva de liquidação
+
+`tb_despesa_mensal` e `tb_receita_mensal` guardam `dataLiquidacao` (BSON Date à meia-noite UTC, representando a data civil), também em cada item de `historicoEstornos`. É gravada na mesma atualização que liquida e removida no estorno. Não há migração: registros antigos têm a data derivada na leitura. Sem `versaoLiquidacao`, o registro é anterior ao estorno e o horário gravado já é o local.

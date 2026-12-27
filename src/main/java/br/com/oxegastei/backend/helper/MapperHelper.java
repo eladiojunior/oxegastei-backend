@@ -59,15 +59,23 @@ public interface MapperHelper {
 
     @Mapping(target = "idDespesaMensal", source = "id")
     @Mapping(target = "dataVencimentoDespesa", dateFormat = "dd/MM/yyyy")
+    @Mapping(target = "dataLiquidacao", ignore = true)
     @Mapping(target = "dataHoraLiquidacaoDespesa", dateFormat = "dd/MM/yyyy HH:mm:ss")
     @Mapping(target = "dataHoraRegistroDespesa", dateFormat = "dd/MM/yyyy HH:mm:ss")
     DespesaMensalModel toDespesaMensalModel(DespesaMensalEntity entity);
+
+    @org.mapstruct.AfterMapping
+    default void dataEfetiva(DespesaMensalEntity entity, @org.mapstruct.MappingTarget DespesaMensalModel model) {
+        model.dataLiquidacao = DataLiquidacaoHelper.efetiva(entity.hasDespesaLiquidada, entity.dataLiquidacao,
+                entity.dataHoraLiquidacaoDespesa, entity.versaoLiquidacao);
+    }
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "hasDespesaParcelada", ignore = true)
     @Mapping(target = "codigoDespesaParcelada", ignore = true)
     @Mapping(target = "hasDespesaLiquidada", ignore = true)
     @Mapping(target = "dataVencimentoDespesa", ignore = true)
+    @Mapping(target = "dataLiquidacao", ignore = true)
     @Mapping(target = "dataHoraLiquidacaoDespesa", ignore = true)
     @Mapping(target = "valorDescontoLiquidacaoDespesa", ignore = true)
     @Mapping(target = "valorMultaJurosLiquidacaoDespesa", ignore = true)
@@ -149,14 +157,22 @@ public interface MapperHelper {
 
     @Mapping(target = "idReceitaMensal", source = "id")
     @Mapping(target = "dataRecebimentoReceita", dateFormat = "dd/MM/yyyy")
+    @Mapping(target = "dataLiquidacao", ignore = true)
     @Mapping(target = "dataHoraLiquidacaoReceita", dateFormat = "dd/MM/yyyy HH:mm:ss")
     @Mapping(target = "dataHoraRegistroReceita", dateFormat = "dd/MM/yyyy HH:mm:ss")
     ReceitaMensalModel toReceitaMensalModel(ReceitaMensalEntity entity);
+
+    @org.mapstruct.AfterMapping
+    default void dataEfetiva(ReceitaMensalEntity entity, @org.mapstruct.MappingTarget ReceitaMensalModel model) {
+        model.dataLiquidacao = DataLiquidacaoHelper.efetiva(entity.isReceitaLiquidada, entity.dataLiquidacao,
+                entity.dataHoraLiquidacaoReceita, entity.versaoLiquidacao);
+    }
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "idUsuario", ignore = true)
     @Mapping(target = "isReceitaLiquidada", ignore = true)
     @Mapping(target = "dataRecebimentoReceita", ignore = true)
+    @Mapping(target = "dataLiquidacao", ignore = true)
     @Mapping(target = "dataHoraLiquidacaoReceita", ignore = true)
     @Mapping(target = "valorTotalLiquidacaoReceita", ignore = true)
     @Mapping(target = "dataHoraRegistroReceita", ignore = true)

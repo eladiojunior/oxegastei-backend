@@ -35,6 +35,10 @@ public class ReceitaMensalEntity extends DocumentoBase {
 
     public boolean isReceitaLiquidada;
 
+    // Data civil informada pelo usuário; o instante do registro fica na data/hora da liquidação.
+    @jakarta.json.bind.annotation.JsonbDateFormat(value = "yyyy-MM-dd")
+    public java.time.LocalDate dataLiquidacao;
+
     @JsonbDateFormat(value = "yyyy-MM-dd HH:mm:ss")
     public LocalDateTime dataHoraLiquidacaoReceita;
 

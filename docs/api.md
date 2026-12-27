@@ -19,6 +19,7 @@ O IP é capturado do endereço remoto da requisição. O encaminhamento do Quark
 | Formas de lançamento | `GET, POST /formas-lancamento`; `GET, PUT, DELETE /formas-lancamento/{id}` |
 | Despesas | `GET, POST /despesas/fixas`; `GET, PUT, DELETE /despesas/fixas/{id}`; `GET, POST /despesas/mensais`; `GET, PUT, DELETE /despesas/mensais/{id}`; `POST /despesas/mensais/{id}/liquidar` |
 | Receitas | `GET, POST /receitas/fixas`; `GET, PUT, DELETE /receitas/fixas/{id}`; `GET, POST /receitas/mensais`; `GET, PUT, DELETE /receitas/mensais/{id}`; `POST /receitas/mensais/{id}/liquidar` |
+| Busca | `POST /busca/lancamentos` |
 | Notificações | `GET /notificacoes`; `GET /notificacoes/pendentes`; `POST /notificacoes/exibidas`; `GET /notificacoes/{id}`; `PUT /notificacoes/{id}/leitura`; `PUT /notificacoes/leitura`; `GET, PUT /notificacoes/preferencias` |
 
 Listagens mensais recebem `mes` e `ano` na query. Edição de fixa aceita `hasGravarHistorico` (booleano). Consulte os models de edição e liquidação para campos e tipos; OpenAPI é gerada das anotações, mas não substitui a leitura das validações nos services. Data de vencimento/recebimento mensal usa `yyyy-MM-dd`; validade de cartão usa `MM/yyyy`. O POST de despesa mensal retorna lista, inclusive para uma parcela; POST de receita mensal retorna objeto.
@@ -44,7 +45,7 @@ Todas as respostas dos endpoints sob `/api/v1` usam o envelope:
 }
 ```
 
-`data` contém o retorno original do endpoint ou `null`. Cada mensagem distinta de regra de negócio tem um código sequencial de `ERR-0001` a `ERR-0111`, definido junto do texto em `CatalogoMensagensApi`. `ERR-0101` identifica erros de negócio sem código específico; `ERR-0102` identifica falhas inesperadas (HTTP 500); `ERR-0103` e `ERR-0104` identificam, respectivamente, falhas de autenticação (HTTP 401) e autorização (HTTP 403). `ERR-0106` identifica parâmetros inválidos para paginação dos históricos de acessos, comunicações por e-mail e notificações. O envelope é montado por `RespostaApiHelper`. `ALT-0001` está reservado para respostas de sucesso com alerta.
+`data` contém o retorno original do endpoint ou `null`. Cada mensagem distinta de regra de negócio tem um código sequencial de `ERR-0001` a `ERR-0120`, definido junto do texto em `CatalogoMensagensApi`. `ERR-0101` identifica erros de negócio sem código específico; `ERR-0102` identifica falhas inesperadas (HTTP 500); `ERR-0103` e `ERR-0104` identificam, respectivamente, falhas de autenticação (HTTP 401) e autorização (HTTP 403). `ERR-0106` identifica parâmetros inválidos para paginação dos históricos de acessos, comunicações por e-mail e notificações. O envelope é montado por `RespostaApiHelper`. `ALT-0001` está reservado para respostas de sucesso com alerta.
 
 PUT aplica atualizações parciais condicionais em vários services: valores ausentes ou zero podem ser ignorados. Não presuma semântica de substituição completa.
 
@@ -130,3 +131,102 @@ O `PUT` recebe apenas `despesa` e `receita`. Valores fora das opções retornam 
 `POST /api/v1/despesas/mensais/{id}/estornar` e `POST /api/v1/receitas/mensais/{id}/estornar` não exigem corpo e retornam o lançamento atualizado com status 200. É preciso estar autenticado e ser proprietário; lançamento inexistente, de outro usuário, pendente ou alterado concorrentemente resulta em 400. Repetir o estorno de um lançamento pendente não cria outro histórico.
 
 O frontend consulta `GET /api/v1/despesas/mensais/{id}/historico-estornos` ou `GET /api/v1/receitas/mensais/{id}/historico-estornos`; a resposta é uma lista, vazia se não houver estornos. Cada item contém `dataHoraEstorno`, `dataHoraLiquidacao` (UTC ISO-8601), `idFormaLancamento`, `codigoVinculoFormaLiquidacao`, `valorTotalLiquidacao`, `valorDescontoLiquidacao` e `valorMultaJurosLiquidacao`, quando disponíveis. O histórico é armazenado no lançamento, juntamente com a mudança para pendente. O lançamento conserva forma e vínculo; os campos da liquidação corrente são limpos. Exclusão física de lançamento com histórico de estorno é bloqueada.
+
+## Busca de lançamentos
+
+`POST /api/v1/busca/lancamentos` consulta despesas e receitas mensais do usuário do JWT, sem alterar dados. Usa POST para que termos e valores não apareçam na URL nem nos logs de acesso; o corpo não é registrado pela aplicação.
+
+Todos os campos são opcionais e combinados com E. Informe ao menos um além de `pagina` e `limite`. Campos desconhecidos são recusados.
+
+| Campo | Regra | Erro |
+|---|---|---|
+| `termo` | 2 a 100 caracteres, sem espaços nas pontas. Trecho literal da descrição ou do nome da natureza (inclusive inativa), sem distinguir maiúsculas ou acentos | `ERR-0114` |
+| `tipo` | `DESPESA` ou `RECEITA`; omitido, os dois | `ERR-0115` |
+| `situacao` | `PENDENTE` (não liquidados), `LIQUIDADO` ou `VENCIDO` | `ERR-0116` |
+| `dataInicial`, `dataFinal` | `yyyy-MM-dd`, inclusivas e independentes, sobre o vencimento ou o recebimento previsto | `ERR-0117` |
+| `valor` | Número positivo, até duas casas e 15 dígitos inteiros; igual ao valor da linha mensal (em parcelados, o da parcela) | `ERR-0119` |
+| `pagina`, `limite` | Padrão `0` e `20`; limite de 1 a 100; `pagina × limite` até 2147483647 | `ERR-0106` |
+
+Corpo que não seja um objeto JSON, ou com campo desconhecido, retorna `ERR-0112`; sem nenhum filtro, `ERR-0113`; `RECEITA` com `VENCIDO`, `ERR-0118`. Todos com HTTP 400. Campo `null` equivale a omitido.
+
+`VENCIDO` vale para despesas não liquidadas com vencimento anterior ao dia atual em `GASTEI_PROCESSAMENTO_FUSO`; sem `tipo`, retorna só despesas.
+
+Exemplo de consulta:
+
+```json
+{ "termo": "mercado", "tipo": "DESPESA", "situacao": "LIQUIDADO", "dataInicial": "2026-12-01", "dataFinal": "2026-12-31", "pagina": 0, "limite": 20 }
+```
+
+Resposta:
+
+```json
+{
+  "data": {
+    "pagina": 0,
+    "limite": 20,
+    "temProximaPagina": false,
+    "totalRegistros": 1,
+    "totais": { "despesasLancadas": 152.90, "despesasPagas": 150.00, "receitasLancadas": 0, "receitasRecebidas": 0 },
+    "lancamentos": [
+      {
+        "idLancamento": "65f0c0a1b2c3d4e5f6a7b8d0",
+        "tipo": "DESPESA",
+        "descricao": "Mercado do bairro",
+        "nomeNatureza": "Alimentação",
+        "dataReferencia": "2026-12-18",
+        "valor": 152.90,
+        "liquidado": true,
+        "valorLiquidado": 150.00,
+        "vencido": false
+      }
+    ]
+  },
+  "mensagens": [ { "tipo": "INFO", "codigo": "INF-0001", "mensagem": "Operação realizada com sucesso." } ]
+}
+```
+
+- Ordem: `dataReferencia` decrescente, depois `DESPESA` antes de `RECEITA` e ID decrescente.
+- `totalRegistros` e `totais` cobrem todo o filtro, não só a página. Página além do fim vem vazia, com os mesmos totais.
+- `valorLiquidado` é `null` nos pendentes. Liquidados sem valor de liquidação usam o valor lançado.
+- `descricao`, `nomeNatureza` e `dataReferencia` podem ser `null` em registros incompletos.
+- Só entram registros mensais existentes: modelos fixos, projeções e estornos não geram linhas.
+- Para abrir o registro, use `tipo`, `idLancamento` e o mês de `dataReferencia`.
+
+## Data efetiva de pagamento e recebimento
+
+`POST /api/v1/despesas/mensais/{id}/liquidar` e `POST /api/v1/receitas/mensais/{id}/liquidar` aceitam o campo opcional `dataLiquidacao`, uma data civil `yyyy-MM-dd`, sem hora nem conversão de fuso.
+
+```json
+{ "idFormaLancamento": "<id>", "valorDesconto": 0, "valorMultaJuros": 5, "dataLiquidacao": "2026-08-15" }
+```
+
+```json
+{ "idFormaLancamento": "<id>", "valorTotal": 150.00, "dataLiquidacao": "2026-08-15" }
+```
+
+A despesa também continua aceitando `codigoVinculoFormaLiquidacao`. A resposta é o lançamento atualizado (campos abreviados):
+
+```json
+{
+  "data": {
+    "idDespesaMensal": "65f0c0a1b2c3d4e5f6a7b8d0",
+    "dataVencimentoDespesa": "01/08/2026",
+    "hasDespesaLiquidada": true,
+    "dataLiquidacao": "2026-08-15",
+    "dataHoraLiquidacaoDespesa": "18/08/2026 14:30:00"
+  },
+  "mensagens": [ { "tipo": "INFO", "codigo": "INF-0001", "mensagem": "Operação realizada com sucesso." } ]
+}
+```
+
+- Omitido ou `null`: vale o dia do registro em `GASTEI_PROCESSAMENTO_FUSO`.
+- Formato ou data inexistente, inclusive texto vazio: HTTP 400 com `ERR-0120`, sem alterar o lançamento.
+- Datas antes ou depois do vencimento são aceitas, inclusive em outro mês e **no futuro**; não há limite em relação ao dia atual.
+- A data não muda vencimento, recebimento previsto nem o mês em que o lançamento é listado.
+- Continuam valendo as regras de liquidação: lançamento do próprio usuário e ainda pendente, forma ativa, do tipo correto e do usuário, e vínculo válido na despesa.
+
+Listagens e consultas mensais retornam `dataLiquidacao` em `yyyy-MM-dd`, ou `null` se pendente. Os demais campos de data mantêm o formato `dd/MM/yyyy`. `dataHoraLiquidacaoDespesa` e `dataHoraLiquidacaoReceita` continuam sendo o momento do registro (em UTC nas liquidações feitas com versionamento); não os use como data de pagamento.
+
+Liquidações antigas sem data explícita têm a data derivada do momento do registro no fuso da aplicação; sem esse momento, `null`.
+
+Ao estornar, a data vai para o histórico e é removida do lançamento. Os itens de `historico-estornos` incluem `dataLiquidacao`, ao lado de `dataHoraLiquidacao` e `dataHoraEstorno`, e uma nova liquidação pode ter outra data.

@@ -257,7 +257,8 @@ public class DespesaService {
         verificarVinculo(liquidacao.idFormaLancamento, liquidacao.codigoVinculoFormaLiquidacao, idUsuario);
         BigDecimal desconto = BigDecimal.valueOf(liquidacao.valorDesconto);
         BigDecimal multaJuros = BigDecimal.valueOf(liquidacao.valorMultaJuros);
-        estornos.liquidarDespesa(id, idUsuario, liquidacao.idFormaLancamento, liquidacao.codigoVinculoFormaLiquidacao, desconto, multaJuros, entity.valorDespesa);
+        estornos.liquidarDespesa(id, idUsuario, liquidacao.idFormaLancamento, liquidacao.codigoVinculoFormaLiquidacao, desconto, multaJuros, entity.valorDespesa,
+                br.com.oxegastei.backend.helper.DataLiquidacaoHelper.interpretar(liquidacao.dataLiquidacao));
         return obterDespesaMensal(id, idUsuario);
     }
 
