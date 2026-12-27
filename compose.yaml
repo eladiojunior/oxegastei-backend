@@ -1,0 +1,29 @@
+services:
+  backend:
+    build: .
+    image: oxegastei-backend:latest
+    container_name: oxegastei-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Dentro do contêiner a porta e o caminho da chave são fixos, mesmo que o .env diga outra coisa.
+      QUARKUS_HTTP_PORT: "8080"
+      SMALLRYE_JWT_SIGN_KEY_LOCATION: secrets/privateKey.pem
+    ports:
+      - "${BACKEND_PORTA:-8080}:8080"
+    volumes:
+      # Volume no servidor: caminhos locais não funcionam quando o Docker é remoto.
+      - chaves:/app/secrets:ro
+    mem_limit: 768m
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  chaves:
+    external: true
+    name: oxegastei-chaves

@@ -23,3 +23,34 @@ Os documentos usam `_id` BSON ObjectId. A API e o JWT representam IDs como strin
 `mvn test` usa por padrão um servidor compatível com MongoDB em memória, iniciado e encerrado pelo teste. Opcionalmente, `GASTEI_TEST_MONGODB_URI` aponta para uma instância externa: nesse caso um banco aleatório `GASTEI_test_<uuid>` é criado e removido ao final, exigindo permissão de criação e remoção. Não use dados reais de produção. O servidor em memória não substitui validação na versão real do MongoDB.
 
 O servidor informado se apresentou como standalone. Não há transações multidocumento configuradas: falhas podem deixar gravações parciais em operações de parcelas e históricos. Valide esse requisito antes de produção. O repositório analisado não expõe metadados `.git`; não confunda `target/` com código-fonte.
+
+## Publicação com Docker
+
+O `Dockerfile` da raiz compila e empacota a aplicação com Java 21; o servidor precisa apenas de Docker com Compose. Os arquivos de `src/main/docker` são os modelos originais do Quarkus e não são usados aqui.
+
+A publicação é feita deste projeto, com o Docker CLI e o plugin Compose, apontando para o servidor por um contexto SSH, de preferência com autenticação por chave. O `.env` é lido do computador que publica.
+
+A chave privada fica no volume `oxegastei-chaves` do servidor. Crie-o uma vez, e repita a cópia ao trocar a chave:
+
+```powershell
+docker context use <contexto-do-servidor>
+docker volume create oxegastei-chaves
+docker run -d --name chaves-tmp -v oxegastei-chaves:/s alpine sleep 120
+docker cp secrets/privateKey.pem chaves-tmp:/s/privateKey.pem
+docker exec chaves-tmp sh -c "chown 10001 /s/privateKey.pem && chmod 400 /s/privateKey.pem"
+docker rm -f chaves-tmp
+```
+
+Para publicar:
+
+```powershell
+docker compose up -d --build
+docker compose ps
+docker compose logs -f backend
+```
+
+- O contêiner usa um usuário sem privilégios, de UID `10001`, que é o dono da chave no volume.
+- `localhost` no `.env` aponta para o próprio contêiner. Use o IP do servidor para MongoDB e SMTP.
+- A porta publicada é `8080`; altere com `BACKEND_PORTA` no `.env`.
+- O fuso `America/Sao_Paulo` está definido na imagem, pois parte das datas usa o horário local da JVM.
+- A imagem não contém `.env` nem a chave privada. A chave pública é incluída na compilação: ao trocar o par, gere a imagem novamente.

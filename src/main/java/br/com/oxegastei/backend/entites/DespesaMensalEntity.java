@@ -45,6 +45,10 @@ public class DespesaMensalEntity extends DocumentoBase {
 
     public boolean hasDespesaLiquidada;
 
+    // Data civil informada pelo usuário; o instante do registro fica na data/hora da liquidação.
+    @jakarta.json.bind.annotation.JsonbDateFormat(value = "yyyy-MM-dd")
+    public java.time.LocalDate dataLiquidacao;
+
     public String textoObservacaoDespesa;
 
     @JsonbDateFormat(value = "yyyy-MM-dd HH:mm:ss")

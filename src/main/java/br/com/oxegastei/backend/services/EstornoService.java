@@ -1,6 +1,10 @@
 package br.com.oxegastei.backend.services;
 
 import static br.com.oxegastei.backend.helper.Identificadores.oid;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -17,19 +21,23 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import br.com.oxegastei.backend.enums.TipoOrigemNotificacaoEnum;
 import br.com.oxegastei.backend.infra.ServiceException;
 import br.com.oxegastei.backend.helper.CatalogoMensagensApi;
+import br.com.oxegastei.backend.helper.DataLiquidacaoHelper;
 import br.com.oxegastei.backend.models.HistoricoEstornoModel;
 
 @ApplicationScoped
 public class EstornoService {
     @Inject MongoClient mongo;
     @Inject NotificacaoService notificacoes;
+    @Inject RelogioLiquidacao relogio;
     @ConfigProperty(name = "quarkus.mongodb.database") String banco;
     private MongoCollection<Document> colecao(boolean despesa) { return mongo.getDatabase(banco).getCollection(despesa ? "tb_despesa_mensal" : "tb_receita_mensal"); }
     private String estado(boolean despesa) { return despesa ? "hasDespesaLiquidada" : "isReceitaLiquidada"; }
     private Bson dono(String id, String usuario) { return Filters.and(Filters.eq("_id", oid(id)), Filters.eq("idUsuario", usuario)); }
 
-    public void liquidarDespesa(String id, String usuario, String forma, String vinculo, java.math.BigDecimal desconto, java.math.BigDecimal juros, java.math.BigDecimal valorOriginal) throws ServiceException {
-        var alteracoes = Updates.combine(Updates.set("hasDespesaLiquidada", true), Updates.set("versaoLiquidacao", new org.bson.types.ObjectId().toHexString()), Updates.set("dataHoraLiquidacaoDespesa", new Date()),
+    public void liquidarDespesa(String id, String usuario, String forma, String vinculo, java.math.BigDecimal desconto, java.math.BigDecimal juros, java.math.BigDecimal valorOriginal, LocalDate dataLiquidacao) throws ServiceException {
+        var agora = relogio.agora();
+        var alteracoes = Updates.combine(Updates.set("hasDespesaLiquidada", true), Updates.set("versaoLiquidacao", new org.bson.types.ObjectId().toHexString()), Updates.set("dataHoraLiquidacaoDespesa", Date.from(agora)),
+            Updates.set("dataLiquidacao", dataEfetiva(dataLiquidacao, agora)),
             Updates.set("idFormaLancamento", forma), Updates.set("codigoVinculoFormaLiquidacao", vinculo),
             Updates.set("valorDescontoLiquidacaoDespesa", new Decimal128(desconto)), Updates.set("valorMultaJurosLiquidacaoDespesa", new Decimal128(juros)),
             Updates.set("valorTotalLiquidacaoDespesa", new Decimal128(valorOriginal.subtract(desconto).add(juros))));
@@ -37,9 +45,11 @@ public class EstornoService {
         if (colecao(true).updateOne(filtro, alteracoes).getModifiedCount() != 1) throw new ServiceException(CatalogoMensagensApi.ERR_0057);
         notificacoes.encerrarDaOrigem(TipoOrigemNotificacaoEnum.DESPESA_MENSAL, id);
     }
-    public void liquidarReceita(String id, String usuario, String forma, java.math.BigDecimal total) throws ServiceException {
+    public void liquidarReceita(String id, String usuario, String forma, java.math.BigDecimal total, LocalDate dataLiquidacao) throws ServiceException {
+        var agora = relogio.agora();
         var filtro = Filters.and(dono(id, usuario), Filters.ne("isReceitaLiquidada", true));
-        var alteracoes = Updates.combine(Updates.set("isReceitaLiquidada", true), Updates.set("versaoLiquidacao", new org.bson.types.ObjectId().toHexString()), Updates.set("dataHoraLiquidacaoReceita", new Date()),
+        var alteracoes = Updates.combine(Updates.set("isReceitaLiquidada", true), Updates.set("versaoLiquidacao", new org.bson.types.ObjectId().toHexString()), Updates.set("dataHoraLiquidacaoReceita", Date.from(agora)),
+            Updates.set("dataLiquidacao", dataEfetiva(dataLiquidacao, agora)),
             Updates.set("idFormaLancamento", forma), Updates.set("valorTotalLiquidacaoReceita", new Decimal128(total)));
         if (colecao(false).updateOne(filtro, alteracoes).getModifiedCount() != 1) throw new ServiceException(CatalogoMensagensApi.ERR_0057);
         notificacoes.encerrarDaOrigem(TipoOrigemNotificacaoEnum.RECEITA_MENSAL, id);
@@ -78,6 +88,8 @@ public class EstornoService {
         String data = "dataHoraLiquidacao" + sufixo;
         Document historico = new Document("dataHoraEstorno", new Date())
                 .append("dataHoraLiquidacao", atual.get(data))
+                .append("dataLiquidacao", atual.get("dataLiquidacao") != null ? atual.get("dataLiquidacao")
+                        : gravavel(derivar(atual.get(data), atual.getString("versaoLiquidacao"))))
                 .append("idFormaLancamento", atual.get("idFormaLancamento"))
                 .append("valorTotalLiquidacao", atual.get("valorTotalLiquidacao" + sufixo));
         if (despesa) historico.append("codigoVinculoFormaLiquidacao", atual.get("codigoVinculoFormaLiquidacao"))
@@ -87,6 +99,7 @@ public class EstornoService {
         alteracoes.add(Updates.push("historicoEstornos", historico));
         alteracoes.add(Updates.set(estado, false));
         alteracoes.add(Updates.unset(data));
+        alteracoes.add(Updates.unset("dataLiquidacao"));
         alteracoes.add(Updates.unset("valorTotalLiquidacao" + sufixo));
         if (despesa) { alteracoes.add(Updates.unset("valorDescontoLiquidacaoDespesa")); alteracoes.add(Updates.unset("valorMultaJurosLiquidacaoDespesa")); }
         var filtro = Filters.and(dono(id, usuario), Filters.eq(estado, true), Filters.eq(data, atual.get(data)), atual.get("versaoLiquidacao") == null ? Filters.or(Filters.exists("versaoLiquidacao", false), Filters.eq("versaoLiquidacao", null)) : Filters.eq("versaoLiquidacao", atual.get("versaoLiquidacao")));
@@ -103,6 +116,9 @@ public class EstornoService {
             var h = new HistoricoEstornoModel();
             h.dataHoraEstorno = data(item.get("dataHoraEstorno"));
             h.dataHoraLiquidacao = data(item.get("dataHoraLiquidacao"));
+            LocalDate efetiva = item.get("dataLiquidacao") instanceof Date d ? LocalDate.ofInstant(d.toInstant(), ZoneOffset.UTC)
+                    : derivar(item.get("dataHoraLiquidacao"), "instante");
+            h.dataLiquidacao = efetiva == null ? null : efetiva.toString();
             h.idFormaLancamento = item.getString("idFormaLancamento");
             h.codigoVinculoFormaLiquidacao = item.getString("codigoVinculoFormaLiquidacao");
             h.valorTotalLiquidacao = valor(item.get("valorTotalLiquidacao"));
@@ -111,6 +127,15 @@ public class EstornoService {
             resultado.add(h);
         }
         return resultado;
+    }
+    /** Sem data informada, vale o dia do registro no fuso da aplicação. */
+    private Date dataEfetiva(LocalDate informada, Instant registro) {
+        return gravavel(informada != null ? informada : LocalDate.ofInstant(registro, DataLiquidacaoHelper.fuso()));
+    }
+    /** Datas civis são gravadas à meia-noite UTC, como o codec de LocalDate as lê. */
+    private Date gravavel(LocalDate data) { return data == null ? null : Date.from(data.atStartOfDay().toInstant(ZoneOffset.UTC)); }
+    private LocalDate derivar(Object registro, String versao) {
+        return registro instanceof Date d ? DataLiquidacaoHelper.derivar(LocalDateTime.ofInstant(d.toInstant(), ZoneOffset.UTC), versao) : null;
     }
     private String data(Object valor) { return valor instanceof Date d ? d.toInstant().toString() : null; }
     private java.math.BigDecimal valor(Object valor) {

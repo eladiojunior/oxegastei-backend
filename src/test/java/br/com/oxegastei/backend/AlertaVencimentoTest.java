@@ -100,7 +100,7 @@ class AlertaVencimentoTest {
         NotificacaoEntity.update("dataHoraExibicao", as(9, 10)).where("idUsuario", usuario);
 
         liquidar(despesa);
-        estornos.liquidarReceita(receita.id.toHexString(), usuario, "forma", receita.valorReceita);
+        estornos.liquidarReceita(receita.id.toHexString(), usuario, "forma", receita.valorReceita, null);
         assertThat(ativas()).isEmpty();
         alertas.processar(as(9, 10));
         assertThat(ativas()).isEmpty();
@@ -214,6 +214,6 @@ class AlertaVencimentoTest {
 
     private void liquidar(DespesaMensalEntity despesa) throws Exception {
         estornos.liquidarDespesa(despesa.id.toHexString(), usuario, "forma", null, BigDecimal.ZERO, BigDecimal.ZERO,
-                despesa.valorDespesa);
+                despesa.valorDespesa, null);
     }
 }

@@ -140,6 +140,26 @@ public final class CatalogoMensagensApi {
     public static final MensagemCatalogada ERR_0111 = new MensagemCatalogada(
             "ERR-0111", "Informe as preferências de despesa, de receita ou de ambas.");
 
+    public static final MensagemCatalogada ERR_0112 = new MensagemCatalogada(
+            "ERR-0112", "Corpo da busca inválido. Envie um objeto JSON apenas com os campos previstos.");
+    public static final MensagemCatalogada ERR_0113 = new MensagemCatalogada(
+            "ERR-0113", "Informe ao menos um filtro para a busca.");
+    public static final MensagemCatalogada ERR_0114 = new MensagemCatalogada(
+            "ERR-0114", "O termo da busca deve ter de 2 a 100 caracteres.");
+    public static final MensagemCatalogada ERR_0115 = new MensagemCatalogada(
+            "ERR-0115", "Tipo inválido. Use DESPESA ou RECEITA.");
+    public static final MensagemCatalogada ERR_0116 = new MensagemCatalogada(
+            "ERR-0116", "Situação inválida. Use PENDENTE, LIQUIDADO ou VENCIDO.");
+    public static final MensagemCatalogada ERR_0117 = new MensagemCatalogada(
+            "ERR-0117", "Período inválido. Use datas yyyy-MM-dd, com a inicial até a final.");
+    public static final MensagemCatalogada ERR_0118 = new MensagemCatalogada(
+            "ERR-0118", "A situação VENCIDO vale somente para despesas.");
+    public static final MensagemCatalogada ERR_0119 = new MensagemCatalogada(
+            "ERR-0119", "Valor inválido. Informe um número positivo com até duas casas decimais.");
+
+    public static final MensagemCatalogada ERR_0120 = new MensagemCatalogada(
+            "ERR-0120", "Data de liquidação inválida. Use uma data existente no formato yyyy-MM-dd.");
+
     private CatalogoMensagensApi() {
     }
 }

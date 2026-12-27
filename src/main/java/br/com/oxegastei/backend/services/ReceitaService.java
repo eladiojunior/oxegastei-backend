@@ -193,7 +193,8 @@ public class ReceitaService {
         formas.validar(liquidacao.idFormaLancamento, idUsuario, 2);
 
         BigDecimal total = liquidacao.valorTotal > 0 ? BigDecimal.valueOf(liquidacao.valorTotal) : entity.valorReceita;
-        estornos.liquidarReceita(id, idUsuario, liquidacao.idFormaLancamento, total);
+        estornos.liquidarReceita(id, idUsuario, liquidacao.idFormaLancamento, total,
+                br.com.oxegastei.backend.helper.DataLiquidacaoHelper.interpretar(liquidacao.dataLiquidacao));
         return obterReceitaMensal(id, idUsuario);
     }
 
