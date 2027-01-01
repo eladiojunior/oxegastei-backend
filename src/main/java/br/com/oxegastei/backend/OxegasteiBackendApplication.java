@@ -13,7 +13,7 @@ import org.eclipse.microprofile.openapi.annotations.security.SecurityScheme;
 @OpenAPIDefinition(
         info = @Info(
                 title = "API do Oxegastei",
-                version = "1.0.0",
+                version = "1.1.0",
                 description = "API do Oxegastei para gestao financeira. As respostas seguem o envelope data/mensagens. " +
                         "A maioria dos endpoints requer autenticação via Bearer Token JWT. Use POST /auth/login " +
                         "para obter o token e inclua-o no header Authorization como: Bearer {token}.",

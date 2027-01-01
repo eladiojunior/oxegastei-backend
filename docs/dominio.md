@@ -76,3 +76,14 @@ O `ResumoVencimentoService` usa o mesmo intervalo e as mesmas regras e envia no 
 - Sem alerta novo, não há e-mail. Lançamentos cadastrados depois do resumo do dia aparecem somente na aplicação; se ainda aplicáveis, entram no do dia seguinte.
 - Em caso de falha, há até cinco tentativas no dia, com 30 minutos de intervalo. Três falhas seguidas interrompem o ciclo.
 - Cada tentativa fica registrada em `tb_email_enviado` e aparece no histórico de comunicações do usuário.
+
+## Extrato bancário (1.1.0)
+
+O extrato diz o que aconteceu; despesas e receitas mensais dizem o que era esperado. A importação grava as linhas como o banco informou, e o usuário decide o destino de cada uma.
+
+- Nada é liquidado, classificado ou marcado como transferência sem confirmação.
+- Saída é despesa e entrada é receita. A data da liquidação é a do extrato.
+- Transferência entre contas próprias exige os dois lados importados; um lado sozinho pode ser receita ou despesa.
+- A contraparte é deduzida do texto de cada banco (`Contraparte`) e agrupa pendências e sugestões.
+- Desfazer uma importação preserva o que o usuário liquidou de novo depois.
+- Fora do escopo: fatura de cartão de crédito e bancos com mais de uma conta por arquivo.

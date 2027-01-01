@@ -54,3 +54,10 @@ docker compose logs -f backend
 - A porta publicada é `8080`; altere com `BACKEND_PORTA` no `.env`.
 - O fuso `America/Sao_Paulo` está definido na imagem, pois parte das datas usa o horário local da JVM.
 - A imagem não contém `.env` nem a chave privada. A chave pública é incluída na compilação: ao trocar o par, gere a imagem novamente.
+
+## Extratos
+
+- O arquivo OFX (até 2 MB) é lido em memória; o temporário do envio é apagado ao fim da requisição e o conteúdo não vai para o log.
+- A leitura não usa analisador XML, portanto não resolve entidades externas.
+- Extratos reais contêm dados pessoais: `docs/extratos/` e `*.ofx` ficam fora do git e da imagem.
+- Antes de publicar a 1.1.0, aplique `docs/scripts/mongodb_extrato_index.js`.
