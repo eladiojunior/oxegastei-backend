@@ -253,3 +253,14 @@ Erros: `ERR-0121` vazio, `ERR-0122` grande demais, `ERR-0123` inválido, `ERR-01
 | `POST /api/v1/extratos/pendencias/classificacao` | JSON: `idsLancamentos` (1 a 200), `acao`, `idNaturezaConta`, `idFormaLancamento`, `descricao`, `lembrar` | `CLASSIFICAR` cria a despesa ou receita liquidada na data do extrato; `MOVIMENTACAO` e `IGNORAR` não criam lançamentos. |
 
 A sugestão nunca é aplicada sozinha. Erros: `ERR-0129` quantidade inválida, `ERR-0130` ação inválida, `ERR-0131` lançamento não pendente, `ERR-0132` entradas e saídas juntas, `ERR-0133` natureza de outro tipo.
+
+### Conciliação
+
+| Rota | Entrada | Resultado |
+|---|---|---|
+| `GET /api/v1/extratos/conciliacoes` | opcional `idContaCorrente` | Pendentes que podem liquidar contas em aberto, com candidatos `FORTE` ou `PROVAVEL` e `idRegistroPreSelecionado` quando não há ambiguidade. Não altera nada. |
+| `POST /api/v1/extratos/conciliacoes` | JSON: `itens` (`idLancamento`, `idRegistro`, `idFormaLancamento`, `ajustarValor`) e `lembrar` | Liquida na data do extrato. Diferença em despesa vira juros ou desconto; com `ajustarValor`, altera o valor previsto. |
+
+São candidatas as contas pagas até 15 dias antes ou 30 depois da data prevista, com o mesmo valor ou diferença de até 20% quando há outro indício (nome, natureza ou ligação anterior). Cada lançamento das pendências informa `possuiConciliacao`.
+
+Erros: `ERR-0134` conta indisponível, `ERR-0135` repetição no pedido, `ERR-0136` forma de lançamento não informada.

@@ -40,7 +40,7 @@ public record Contraparte(String nome, String chave, boolean generica) {
     }
 
     /** Sem acentos, pontuação e numeração de filial ao final. */
-    private static String normalizar(String texto) {
+    static String normalizar(String texto) {
         return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toUpperCase()
                 .replaceAll("[^A-Z0-9]+", " ").strip().replaceAll("( \\d{3,})+$", "");
     }

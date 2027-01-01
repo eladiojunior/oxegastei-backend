@@ -30,5 +30,7 @@ public class PendenciasExtratoModel {
         public String data;
         public BigDecimal valor;
         public String descricao;
+        /** Há conta aguardando que este lançamento pode pagar: prefira conciliar a classificar. */
+        public boolean possuiConciliacao;
     }
 }

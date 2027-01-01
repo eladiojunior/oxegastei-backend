@@ -13,6 +13,8 @@ import org.slf4j.LoggerFactory;
 import br.com.oxegastei.backend.helper.ResultApiHelper;
 import br.com.oxegastei.backend.infra.ServiceException;
 import br.com.oxegastei.backend.models.ClassificacaoExtratoModel;
+import br.com.oxegastei.backend.models.ConciliacaoExtratoModel;
+import br.com.oxegastei.backend.services.ConciliacaoService;
 import br.com.oxegastei.backend.services.ExtratoService;
 import br.com.oxegastei.backend.services.PendenciaExtratoService;
 import jakarta.annotation.security.RolesAllowed;
@@ -44,6 +46,9 @@ public class ExtratoResource {
 
     @Inject
     PendenciaExtratoService pendencias;
+
+    @Inject
+    ConciliacaoService conciliacoes;
 
     @FunctionalInterface
     private interface Acao {
@@ -101,6 +106,27 @@ public class ExtratoResource {
             return Response.status(Response.Status.BAD_REQUEST).entity("Dados da classificação não informados.").build();
         }
         return responder(() -> pendencias.classificar(pedido, jwt.getSubject()));
+    }
+
+    @GET
+    @Path("/conciliacoes")
+    @APIResponse(responseCode = "200", description = "Pendentes que podem liquidar contas em aberto.")
+    @Operation(summary = "Sugerir conciliações", description = "Não altera nada.")
+    public Response sugerirConciliacoes(@QueryParam("idContaCorrente") String idContaCorrente) {
+        return responder(() -> conciliacoes.listar(idContaCorrente, jwt.getSubject()));
+    }
+
+    @POST
+    @Path("/conciliacoes")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @APIResponse(responseCode = "200", description = "Contas liquidadas na data do extrato.")
+    @APIResponse(responseCode = "400", description = "Regra de negócio não atendida.")
+    @Operation(summary = "Confirmar conciliações")
+    public Response conciliar(ConciliacaoExtratoModel pedido) {
+        if (pedido == null) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Dados da conciliação não informados.").build();
+        }
+        return responder(() -> conciliacoes.conciliar(pedido, jwt.getSubject()));
     }
 
     private static java.nio.file.Path caminho(FileUpload arquivo) {

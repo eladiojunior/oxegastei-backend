@@ -17,5 +17,7 @@ public class RegraClassificacaoEntity extends DocumentoBase {
     public AcaoClassificacaoEnum acao;
     public String idNaturezaConta;
     public String idFormaLancamento;
+    /** Conta fixa que este pagamento costuma liquidar. */
+    public String idFixa;
     public LocalDateTime dataHoraAtualizacao;
 }

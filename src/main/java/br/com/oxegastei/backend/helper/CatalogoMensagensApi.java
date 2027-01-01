@@ -188,6 +188,13 @@ public final class CatalogoMensagensApi {
     public static final MensagemCatalogada ERR_0133 = new MensagemCatalogada(
             "ERR-0133", "A natureza escolhida não corresponde ao tipo do lançamento.");
 
+    public static final MensagemCatalogada ERR_0134 = new MensagemCatalogada(
+            "ERR-0134", "Conta escolhida não encontrada, já liquidada ou de tipo diferente do lançamento.");
+    public static final MensagemCatalogada ERR_0135 = new MensagemCatalogada(
+            "ERR-0135", "Cada lançamento e cada conta só podem aparecer uma vez.");
+    public static final MensagemCatalogada ERR_0136 = new MensagemCatalogada(
+            "ERR-0136", "Informe a forma de lançamento.");
+
     private CatalogoMensagensApi() {
     }
 }

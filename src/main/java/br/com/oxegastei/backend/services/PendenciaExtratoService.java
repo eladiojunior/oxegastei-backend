@@ -3,7 +3,6 @@ package br.com.oxegastei.backend.services;
 import static br.com.oxegastei.backend.helper.Identificadores.oid;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -23,7 +22,6 @@ import br.com.oxegastei.backend.enums.TipoLancamentoEnum;
 import br.com.oxegastei.backend.enums.TipoSituacaoEnum;
 import br.com.oxegastei.backend.helper.CatalogoMensagensApi;
 import br.com.oxegastei.backend.helper.Contraparte;
-import br.com.oxegastei.backend.helper.Identificadores;
 import br.com.oxegastei.backend.infra.ServiceException;
 import br.com.oxegastei.backend.models.ClassificacaoExtratoModel;
 import br.com.oxegastei.backend.models.DespesaMensalEdicaoModel;
@@ -50,21 +48,32 @@ public class PendenciaExtratoService {
     @Inject
     FormaLancamentoService formas;
 
+    @Inject
+    RegraClassificacaoService regras;
+
+    @Inject
+    ConciliacaoService conciliacoes;
+
     public PendenciasExtratoModel listar(String idContaCorrente, String idUsuario) {
         var pendentes = LancamentoExtratoEntity.<LancamentoExtratoEntity>list("idUsuario = ?1 and situacao = ?2",
                 Sort.descending("data"), idUsuario, SituacaoLancamentoExtratoEnum.PENDENTE.name()).stream()
                 .filter(item -> idContaCorrente == null || idContaCorrente.equals(item.idContaCorrente))
                 .toList();
 
+        var comCandidato = conciliacoes.listar(idContaCorrente, idUsuario).itens.stream()
+                .map(sugerido -> sugerido.idLancamento).collect(java.util.stream.Collectors.toSet());
+
         Map<String, PendenciasExtratoModel.Grupo> grupos = new LinkedHashMap<>();
         for (LancamentoExtratoEntity item : pendentes) {
             Contraparte contraparte = Contraparte.de(item.nome, item.descricao);
             TipoLancamentoEnum tipo = tipo(item);
-            String chave = contraparte.generica() ? item.id.toHexString() : chave(tipo, contraparte);
+            String chave = contraparte.generica() ? item.id.toHexString() : tipo.name() + "|" + contraparte.chave();
             var grupo = grupos.computeIfAbsent(chave, ignorada -> novoGrupo(contraparte, tipo, idUsuario));
             grupo.quantidade++;
             grupo.valorTotal = grupo.valorTotal.add(item.valor.abs());
-            grupo.lancamentos.add(converter(item));
+            var lancamento = converter(item);
+            lancamento.possuiConciliacao = comCandidato.contains(lancamento.idLancamento);
+            grupo.lancamentos.add(lancamento);
         }
 
         var model = new PendenciasExtratoModel();
@@ -95,7 +104,9 @@ public class PendenciaExtratoService {
             resultado.quantidadeProcessada++;
         }
         if (pedido.lembrar == null || pedido.lembrar) {
-            itens.forEach(item -> lembrar(item, acao, pedido, idUsuario));
+            boolean classificar = acao == AcaoClassificacaoEnum.CLASSIFICAR;
+            itens.forEach(item -> regras.guardar(item, acao, classificar ? pedido.idNaturezaConta : null,
+                    classificar ? pedido.idFormaLancamento : null, null, idUsuario));
         }
         return resultado;
     }
@@ -165,30 +176,11 @@ public class PendenciaExtratoService {
         LancamentoExtratoEntity.mongoCollection().updateOne(Filters.eq("_id", item.id), Updates.combine(vinculos));
     }
 
-    private static boolean mudarSituacao(LancamentoExtratoEntity item, SituacaoLancamentoExtratoEnum de,
+    static boolean mudarSituacao(LancamentoExtratoEntity item, SituacaoLancamentoExtratoEnum de,
             SituacaoLancamentoExtratoEnum para) {
         return LancamentoExtratoEntity.mongoCollection().updateOne(
                 Filters.and(Filters.eq("_id", item.id), Filters.eq("situacao", de.name())),
                 Updates.set("situacao", para.name())).getModifiedCount() == 1;
-    }
-
-    private void lembrar(LancamentoExtratoEntity item, AcaoClassificacaoEnum acao, ClassificacaoExtratoModel pedido,
-            String idUsuario) {
-        Contraparte contraparte = Contraparte.de(item.nome, item.descricao);
-        if (contraparte.generica()) {
-            return;
-        }
-        var regra = new RegraClassificacaoEntity();
-        regra.chave = chave(tipo(item), contraparte);
-        regra.id = Identificadores.deterministico("regra", idUsuario, regra.chave);
-        regra.idUsuario = idUsuario;
-        regra.acao = acao;
-        if (acao == AcaoClassificacaoEnum.CLASSIFICAR) {
-            regra.idNaturezaConta = pedido.idNaturezaConta;
-            regra.idFormaLancamento = pedido.idFormaLancamento;
-        }
-        regra.dataHoraAtualizacao = LocalDateTime.now();
-        regra.persistOrUpdate();
     }
 
     private AcaoClassificacaoEnum acao(ClassificacaoExtratoModel pedido) throws ServiceException {
@@ -229,12 +221,8 @@ public class PendenciaExtratoService {
         }
     }
 
-    private static TipoLancamentoEnum tipo(LancamentoExtratoEntity item) {
+    static TipoLancamentoEnum tipo(LancamentoExtratoEntity item) {
         return item.valor.signum() < 0 ? TipoLancamentoEnum.Despesa : TipoLancamentoEnum.Receita;
-    }
-
-    private static String chave(TipoLancamentoEnum tipo, Contraparte contraparte) {
-        return tipo.name() + "|" + contraparte.chave();
     }
 
     private PendenciasExtratoModel.Grupo novoGrupo(Contraparte contraparte, TipoLancamentoEnum tipo, String idUsuario) {
@@ -243,15 +231,12 @@ public class PendenciaExtratoService {
         grupo.tipo = tipo.name().toUpperCase();
         grupo.valorTotal = BigDecimal.ZERO.setScale(2);
         grupo.lancamentos = new ArrayList<>();
-        if (!contraparte.generica()) {
-            RegraClassificacaoEntity regra = RegraClassificacaoEntity.findById(
-                    Identificadores.deterministico("regra", idUsuario, chave(tipo, contraparte)));
-            if (regra != null) {
-                grupo.sugestao = new PendenciasExtratoModel.Sugestao();
-                grupo.sugestao.acao = regra.acao.name();
-                grupo.sugestao.idNaturezaConta = regra.idNaturezaConta;
-                grupo.sugestao.idFormaLancamento = regra.idFormaLancamento;
-            }
+        RegraClassificacaoEntity regra = regras.obter(tipo, contraparte, idUsuario);
+        if (regra != null) {
+            grupo.sugestao = new PendenciasExtratoModel.Sugestao();
+            grupo.sugestao.acao = regra.acao.name();
+            grupo.sugestao.idNaturezaConta = regra.idNaturezaConta;
+            grupo.sugestao.idFormaLancamento = regra.idFormaLancamento;
         }
         return grupo;
     }
