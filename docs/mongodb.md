@@ -80,3 +80,10 @@ Os testes da busca iniciam um MongoDB 8.0 temporário (`de.flapdoodle.embed.mong
 ## Data efetiva de liquidação
 
 `tb_despesa_mensal` e `tb_receita_mensal` guardam `dataLiquidacao` (BSON Date à meia-noite UTC, representando a data civil), também em cada item de `historicoEstornos`. É gravada na mesma atualização que liquida e removida no estorno. Não há migração: registros antigos têm a data derivada na leitura. Sem `versaoLiquidacao`, o registro é anterior ao estorno e o horário gravado já é o local.
+
+## Extratos
+
+- `tb_importacao_extrato`: um registro por envio que trouxe lançamentos novos.
+- `tb_lancamento_extrato`: linhas como o banco informou, com `situacao` (`PENDENTE`, `CONCILIADO`, `MOVIMENTACAO`, `IGNORADO`). O `_id` deriva de usuário, conta, identificador do banco, data, valor e ordem entre linhas iguais, o que impede duplicidade.
+- Índices: `docs/scripts/mongodb_extrato_index.js`.
+- `tb_regra_classificacao`: última decisão do usuário por contraparte, usada só como sugestão.

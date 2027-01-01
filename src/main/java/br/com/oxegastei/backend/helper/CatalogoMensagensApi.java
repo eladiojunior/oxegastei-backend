@@ -160,6 +160,34 @@ public final class CatalogoMensagensApi {
     public static final MensagemCatalogada ERR_0120 = new MensagemCatalogada(
             "ERR-0120", "Data de liquidação inválida. Use uma data existente no formato yyyy-MM-dd.");
 
+    public static final MensagemCatalogada ERR_0121 = new MensagemCatalogada(
+            "ERR-0121", "Arquivo do extrato não informado ou vazio.");
+    public static final MensagemCatalogada ERR_0122 = new MensagemCatalogada(
+            "ERR-0122", "O arquivo do extrato deve ter no máximo 2 MB.");
+    public static final MensagemCatalogada ERR_0123 = new MensagemCatalogada(
+            "ERR-0123", "Arquivo inválido. Envie o extrato de conta corrente no formato OFX.");
+    public static final MensagemCatalogada ERR_0124 = new MensagemCatalogada(
+            "ERR-0124", "Fatura de cartão de crédito ainda não é suportada.");
+    public static final MensagemCatalogada ERR_0125 = new MensagemCatalogada(
+            "ERR-0125", "O arquivo contém mais de uma conta. Envie um extrato por conta.");
+    public static final MensagemCatalogada ERR_0126 = new MensagemCatalogada(
+            "ERR-0126", "Somente extratos em reais são suportados.");
+    public static final MensagemCatalogada ERR_0127 = new MensagemCatalogada(
+            "ERR-0127", "A conta corrente escolhida é de outro banco.");
+    public static final MensagemCatalogada ERR_0128 = new MensagemCatalogada(
+            "ERR-0128", "Não é possível excluir a conta corrente pois existem extratos importados.");
+
+    public static final MensagemCatalogada ERR_0129 = new MensagemCatalogada(
+            "ERR-0129", "Informe de 1 a 200 lançamentos do extrato.");
+    public static final MensagemCatalogada ERR_0130 = new MensagemCatalogada(
+            "ERR-0130", "Ação inválida. Use CLASSIFICAR, MOVIMENTACAO ou IGNORAR.");
+    public static final MensagemCatalogada ERR_0131 = new MensagemCatalogada(
+            "ERR-0131", "Lançamento do extrato não encontrado ou já classificado.");
+    public static final MensagemCatalogada ERR_0132 = new MensagemCatalogada(
+            "ERR-0132", "Classifique entradas e saídas separadamente.");
+    public static final MensagemCatalogada ERR_0133 = new MensagemCatalogada(
+            "ERR-0133", "A natureza escolhida não corresponde ao tipo do lançamento.");
+
     private CatalogoMensagensApi() {
     }
 }

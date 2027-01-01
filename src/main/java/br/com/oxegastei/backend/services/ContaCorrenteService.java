@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 import br.com.oxegastei.backend.entites.CartaoCreditoEntity;
 import br.com.oxegastei.backend.entites.ContaCorrenteEntity;
+import br.com.oxegastei.backend.entites.LancamentoExtratoEntity;
 import br.com.oxegastei.backend.helper.MapperHelper;
 import br.com.oxegastei.backend.infra.ServiceException;
 import br.com.oxegastei.backend.helper.CatalogoMensagensApi;
@@ -92,6 +93,10 @@ public class ContaCorrenteService {
         long vinculosCartao = CartaoCreditoEntity.count("idContaCorrente = ?1 and idUsuario = ?2", id, idUsuario);
         if (vinculosCartao > 0) {
             throw new ServiceException(CatalogoMensagensApi.ERR_0024, vinculosCartao);
+        }
+
+        if (LancamentoExtratoEntity.count("idContaCorrente = ?1 and idUsuario = ?2", id, idUsuario) > 0) {
+            throw new ServiceException(CatalogoMensagensApi.ERR_0128);
         }
 
         entity.delete();

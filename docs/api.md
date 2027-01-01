@@ -230,3 +230,26 @@ Listagens e consultas mensais retornam `dataLiquidacao` em `yyyy-MM-dd`, ou `nul
 Liquidações antigas sem data explícita têm a data derivada do momento do registro no fuso da aplicação; sem esse momento, `null`.
 
 Ao estornar, a data vai para o histórico e é removida do lançamento. Os itens de `historico-estornos` incluem `dataLiquidacao`, ao lado de `dataHoraLiquidacao` e `dataHoraEstorno`, e uma nova liquidação pode ter outra data.
+
+## Importação de extrato OFX
+
+Conta corrente apenas, em reais, até 2 MB. As rotas exigem o grupo `usuario` e recebem `multipart/form-data`.
+
+| Rota | Campos | Resultado |
+|---|---|---|
+| `POST /api/v1/extratos/previa` | `arquivo` | Banco, conta, período, saldo, totais, novos e repetidos. Não grava. `idContaCorrente` ausente indica conta não cadastrada. |
+| `POST /api/v1/extratos/importacoes` | `arquivo`; opcionais `idContaCorrente`, `nomeTitularConta`, `numeroAgencia` | Grava os lançamentos novos como `PENDENTE`. Sem conta correspondente, cadastra uma: exige `nomeTitularConta` e, se o arquivo não trouxer agência, `numeroAgencia`. |
+| `GET /api/v1/extratos/importacoes` | — | Importações do usuário. |
+
+Enviar de novo um período já importado não duplica lançamentos. O arquivo original não é guardado nem registrado em log.
+
+Erros: `ERR-0121` vazio, `ERR-0122` grande demais, `ERR-0123` inválido, `ERR-0124` fatura de cartão, `ERR-0125` várias contas, `ERR-0126` outra moeda, `ERR-0127` conta de outro banco, `ERR-0128` exclusão de conta com extratos.
+
+### Pendências
+
+| Rota | Entrada | Resultado |
+|---|---|---|
+| `GET /api/v1/extratos/pendencias` | opcional `idContaCorrente` | Pendentes agrupados por contraparte e sentido, com `sugestao` quando já houve decisão parecida. |
+| `POST /api/v1/extratos/pendencias/classificacao` | JSON: `idsLancamentos` (1 a 200), `acao`, `idNaturezaConta`, `idFormaLancamento`, `descricao`, `lembrar` | `CLASSIFICAR` cria a despesa ou receita liquidada na data do extrato; `MOVIMENTACAO` e `IGNORAR` não criam lançamentos. |
+
+A sugestão nunca é aplicada sozinha. Erros: `ERR-0129` quantidade inválida, `ERR-0130` ação inválida, `ERR-0131` lançamento não pendente, `ERR-0132` entradas e saídas juntas, `ERR-0133` natureza de outro tipo.

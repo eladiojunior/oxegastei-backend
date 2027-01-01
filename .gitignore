@@ -44,3 +44,10 @@ nb-configuration.xml
 
 # Plugin directory
 /.quarkus/cli/plugins/
+
+# Extratos bancarios reais: nunca versionar
+docs/extratos/
+*.ofx
+
+# Estrategia de produto: repositorio publico
+docs/backlog.md
