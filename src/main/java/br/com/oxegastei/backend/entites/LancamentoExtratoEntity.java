@@ -28,4 +28,14 @@ public class LancamentoExtratoEntity extends DocumentoBase {
     public String idNaturezaConta;
     public String idDespesaMensal;
     public String idReceitaMensal;
+    // Dados para desfazer a importação.
+    /** A despesa ou receita nasceu da classificação deste lançamento. */
+    public boolean registroCriado;
+    /** Identifica a liquidação feita aqui; se mudar, o usuário liquidou de novo por conta própria. */
+    public String versaoLiquidacao;
+    /** Valor previsto antes do ajuste ao valor pago. */
+    public BigDecimal valorAnterior;
+    public String idFixaCriada;
+    /** O outro lado de uma transferência entre contas próprias. */
+    public String idLancamentoPar;
 }

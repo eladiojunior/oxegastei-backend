@@ -264,3 +264,15 @@ A sugestão nunca é aplicada sozinha. Erros: `ERR-0129` quantidade inválida, `
 São candidatas as contas pagas até 15 dias antes ou 30 depois da data prevista, com o mesmo valor ou diferença de até 20% quando há outro indício (nome, natureza ou ligação anterior). Cada lançamento das pendências informa `possuiConciliacao`.
 
 Erros: `ERR-0134` conta indisponível, `ERR-0135` repetição no pedido, `ERR-0136` forma de lançamento não informada.
+
+### Transferências, contas fixas e desfazer
+
+| Rota | Resultado |
+|---|---|
+| `GET /api/v1/extratos/transferencias` | Pares de saída e entrada de mesmo valor, em contas diferentes, com até 3 dias entre si. |
+| `POST /api/v1/extratos/transferencias` | Recebe `pares` (`idSaida`, `idEntrada`) e marca os dois como `MOVIMENTACAO`. |
+| `DELETE /api/v1/extratos/importacoes/{id}` | Desfaz a importação: remove as linhas, reabre contas liquidadas, exclui o que foi criado. Conta liquidada de novo pelo usuário é preservada; a conta corrente permanece. |
+
+Na classificação, `recorrente: true` cria também a despesa ou receita fixa, com o dia e o valor do lançamento mais recente, sem duplicar o mês já pago. As pendências informam `possuiTransferencia`.
+
+Erros: `ERR-0137` mais de um lançamento no mês para conta fixa, `ERR-0138` par inválido, `ERR-0139` importação não encontrada.

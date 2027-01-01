@@ -50,6 +50,12 @@ public class ReceitaService {
     }
 
     public ReceitaFixaModel registrarReceitaFixa(ReceitaFixaEdicaoModel model, String idUsuario) throws ServiceException {
+        return registrarReceitaFixa(model, idUsuario, id -> { });
+    }
+
+    /** {@code antesDeGerar} recebe o ID para vincular lançamentos já existentes, que não serão gerados de novo. */
+    ReceitaFixaModel registrarReceitaFixa(ReceitaFixaEdicaoModel model, String idUsuario, java.util.function.Consumer<String> antesDeGerar)
+            throws ServiceException {
         verificarRegras_ReceitaFixa(model, idUsuario);
 
         var entity = MapperHelper.INSTANCE.toReceitaFixaEntity(model);
@@ -62,6 +68,7 @@ public class ReceitaService {
             historico.idReceitaFixa = entity.id.toHexString();
         historico.valorHistoricoReceitaFixa = entity.valorReceitaFixa;
         historico.salvar();
+        antesDeGerar.accept(entity.id.toHexString());
         processamentoRecorrente.processarNovaReceita(entity);
 
         return MapperHelper.INSTANCE.toReceitaFixaModel(entity);

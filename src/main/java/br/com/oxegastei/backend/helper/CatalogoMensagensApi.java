@@ -195,6 +195,13 @@ public final class CatalogoMensagensApi {
     public static final MensagemCatalogada ERR_0136 = new MensagemCatalogada(
             "ERR-0136", "Informe a forma de lançamento.");
 
+    public static final MensagemCatalogada ERR_0137 = new MensagemCatalogada(
+            "ERR-0137", "Para criar uma conta fixa, classifique no máximo um lançamento por mês.");
+    public static final MensagemCatalogada ERR_0138 = new MensagemCatalogada(
+            "ERR-0138", "A transferência exige uma saída e uma entrada de mesmo valor em contas diferentes.");
+    public static final MensagemCatalogada ERR_0139 = new MensagemCatalogada(
+            "ERR-0139", "Importação não encontrada.");
+
     private CatalogoMensagensApi() {
     }
 }

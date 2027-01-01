@@ -15,12 +15,17 @@ import br.com.oxegastei.backend.infra.ServiceException;
 import br.com.oxegastei.backend.models.ClassificacaoExtratoModel;
 import br.com.oxegastei.backend.models.ConciliacaoExtratoModel;
 import br.com.oxegastei.backend.services.ConciliacaoService;
+import br.com.oxegastei.backend.services.DesfazerImportacaoService;
+import br.com.oxegastei.backend.services.TransferenciaService;
+import br.com.oxegastei.backend.models.TransferenciasModel;
 import br.com.oxegastei.backend.services.ExtratoService;
 import br.com.oxegastei.backend.services.PendenciaExtratoService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -49,6 +54,12 @@ public class ExtratoResource {
 
     @Inject
     ConciliacaoService conciliacoes;
+
+    @Inject
+    TransferenciaService transferencias;
+
+    @Inject
+    DesfazerImportacaoService desfazer;
 
     @FunctionalInterface
     private interface Acao {
@@ -127,6 +138,36 @@ public class ExtratoResource {
             return Response.status(Response.Status.BAD_REQUEST).entity("Dados da conciliação não informados.").build();
         }
         return responder(() -> conciliacoes.conciliar(pedido, jwt.getSubject()));
+    }
+
+    @DELETE
+    @Path("/importacoes/{id}")
+    @APIResponse(responseCode = "200", description = "Importação desfeita.")
+    @APIResponse(responseCode = "400", description = "Importação não encontrada.")
+    @Operation(summary = "Desfazer importação", description = "Remove as linhas e reverte o que a importação liquidou ou criou.")
+    public Response desfazerImportacao(@PathParam("id") String id) {
+        return responder(() -> desfazer.desfazer(id, jwt.getSubject()));
+    }
+
+    @GET
+    @Path("/transferencias")
+    @APIResponse(responseCode = "200", description = "Saídas e entradas iguais entre contas próprias.")
+    @Operation(summary = "Sugerir transferências", description = "Não altera nada.")
+    public Response sugerirTransferencias() {
+        return responder(() -> transferencias.listar(jwt.getSubject()));
+    }
+
+    @POST
+    @Path("/transferencias")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @APIResponse(responseCode = "200", description = "Os dois lados marcados como movimentação.")
+    @APIResponse(responseCode = "400", description = "Par inválido.")
+    @Operation(summary = "Confirmar transferências")
+    public Response confirmarTransferencias(TransferenciasModel.Confirmacao pedido) {
+        if (pedido == null) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Dados da transferência não informados.").build();
+        }
+        return responder(() -> transferencias.confirmar(pedido, jwt.getSubject()));
     }
 
     private static java.nio.file.Path caminho(FileUpload arquivo) {

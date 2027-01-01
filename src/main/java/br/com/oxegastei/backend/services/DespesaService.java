@@ -53,6 +53,12 @@ public class DespesaService {
     }
 
     public DespesaFixaModel registrarDespesaFixa(DespesaFixaEdicaoModel despesaFixa, String idUsuario) throws ServiceException {
+        return registrarDespesaFixa(despesaFixa, idUsuario, id -> { });
+    }
+
+    /** {@code antesDeGerar} recebe o ID para vincular lançamentos já existentes, que não serão gerados de novo. */
+    DespesaFixaModel registrarDespesaFixa(DespesaFixaEdicaoModel despesaFixa, String idUsuario, java.util.function.Consumer<String> antesDeGerar)
+            throws ServiceException {
         verificarRegras_DespesaFixa(despesaFixa, idUsuario);
         formas.validar(despesaFixa.idFormaLancamento, idUsuario, 1);
 
@@ -66,6 +72,7 @@ public class DespesaService {
             historico.idDespesaFixa = entity.id.toHexString();
         historico.valorHistoricoDespesaFixa = entity.valorDespesaFixa;
         historico.salvar();
+        antesDeGerar.accept(entity.id.toHexString());
         processamentoRecorrente.processarNovaDespesa(entity);
 
         return MapperHelper.INSTANCE.toDespesaFixaModel(entity);

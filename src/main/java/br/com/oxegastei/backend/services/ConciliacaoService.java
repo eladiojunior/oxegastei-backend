@@ -269,12 +269,15 @@ public class ConciliacaoService {
             var conta = confirmacao.conta();
             BigDecimal pago = item.valor.abs();
             String campo;
+            String versao;
+            BigDecimal valorAnterior = null;
             if (conta.tipo() == TipoLancamentoEnum.Despesa) {
                 BigDecimal previsto = conta.valor();
                 if (confirmacao.ajustar() && previsto.compareTo(pago) != 0) {
                     DespesaMensalEntity despesa = DespesaMensalEntity.findById(oid(conta.id()));
                     despesa.valorDespesa = pago;
                     estornos.atualizarDespesa(despesa);
+                    valorAnterior = previsto;
                     previsto = pago;
                 }
                 var liquidacao = new LiquidacaoDespesaModel();
@@ -285,11 +288,13 @@ public class ConciliacaoService {
                 liquidacao.valorDesconto = previsto.subtract(pago).max(BigDecimal.ZERO).doubleValue();
                 despesas.liquidarDespesaMensal(conta.id(), liquidacao, idUsuario);
                 campo = "idDespesaMensal";
+                versao = DespesaMensalEntity.<DespesaMensalEntity>findById(oid(conta.id())).versaoLiquidacao;
             } else {
                 if (confirmacao.ajustar() && conta.valor().compareTo(pago) != 0) {
                     ReceitaMensalEntity receita = ReceitaMensalEntity.findById(oid(conta.id()));
                     receita.valorReceita = pago;
                     estornos.atualizarReceita(receita);
+                    valorAnterior = conta.valor();
                 }
                 var liquidacao = new LiquidacaoReceitaModel();
                 liquidacao.idFormaLancamento = confirmacao.idForma();
@@ -297,9 +302,12 @@ public class ConciliacaoService {
                 liquidacao.dataLiquidacao = item.data.toString();
                 receitas.liquidarReceitaMensal(conta.id(), liquidacao, idUsuario);
                 campo = "idReceitaMensal";
+                versao = ReceitaMensalEntity.<ReceitaMensalEntity>findById(oid(conta.id())).versaoLiquidacao;
             }
             LancamentoExtratoEntity.mongoCollection().updateOne(Filters.eq("_id", item.id),
-                    Updates.combine(Updates.set(campo, conta.id()), Updates.set("idNaturezaConta", conta.idNatureza())));
+                    Updates.combine(Updates.set(campo, conta.id()), Updates.set("idNaturezaConta", conta.idNatureza()),
+                            Updates.set("versaoLiquidacao", versao), Updates.set("valorAnterior",
+                                    valorAnterior == null ? null : new org.bson.types.Decimal128(valorAnterior))));
         } catch (ServiceException | RuntimeException erro) {
             PendenciaExtratoService.mudarSituacao(item, SituacaoLancamentoExtratoEnum.CONCILIADO,
                     SituacaoLancamentoExtratoEnum.PENDENTE);

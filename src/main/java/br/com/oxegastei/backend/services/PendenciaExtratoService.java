@@ -3,6 +3,7 @@ package br.com.oxegastei.backend.services;
 import static br.com.oxegastei.backend.helper.Identificadores.oid;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -14,6 +15,10 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
 
 import br.com.oxegastei.backend.entites.LancamentoExtratoEntity;
+import br.com.oxegastei.backend.models.ReceitaFixaEdicaoModel;
+import br.com.oxegastei.backend.models.DespesaFixaEdicaoModel;
+import br.com.oxegastei.backend.entites.ReceitaMensalEntity;
+import br.com.oxegastei.backend.entites.DespesaMensalEntity;
 import br.com.oxegastei.backend.entites.NaturezaContaEntity;
 import br.com.oxegastei.backend.entites.RegraClassificacaoEntity;
 import br.com.oxegastei.backend.enums.AcaoClassificacaoEnum;
@@ -54,6 +59,9 @@ public class PendenciaExtratoService {
     @Inject
     ConciliacaoService conciliacoes;
 
+    @Inject
+    TransferenciaService transferencias;
+
     public PendenciasExtratoModel listar(String idContaCorrente, String idUsuario) {
         var pendentes = LancamentoExtratoEntity.<LancamentoExtratoEntity>list("idUsuario = ?1 and situacao = ?2",
                 Sort.descending("data"), idUsuario, SituacaoLancamentoExtratoEnum.PENDENTE.name()).stream()
@@ -62,6 +70,12 @@ public class PendenciaExtratoService {
 
         var comCandidato = conciliacoes.listar(idContaCorrente, idUsuario).itens.stream()
                 .map(sugerido -> sugerido.idLancamento).collect(java.util.stream.Collectors.toSet());
+
+        var comPar = new java.util.HashSet<String>();
+        transferencias.listar(idUsuario).pares.forEach(par -> {
+            comPar.add(par.saida.idLancamento);
+            comPar.add(par.entrada.idLancamento);
+        });
 
         Map<String, PendenciasExtratoModel.Grupo> grupos = new LinkedHashMap<>();
         for (LancamentoExtratoEntity item : pendentes) {
@@ -73,6 +87,7 @@ public class PendenciaExtratoService {
             grupo.valorTotal = grupo.valorTotal.add(item.valor.abs());
             var lancamento = converter(item);
             lancamento.possuiConciliacao = comCandidato.contains(lancamento.idLancamento);
+            lancamento.possuiTransferencia = comPar.contains(lancamento.idLancamento);
             grupo.lancamentos.add(lancamento);
         }
 
@@ -97,16 +112,22 @@ public class PendenciaExtratoService {
             validarNatureza(pedido.idNaturezaConta, tipo, idUsuario);
             formas.validar(pedido.idFormaLancamento, idUsuario, tipo.getCodigo());
         }
+        boolean recorrente = Boolean.TRUE.equals(pedido.recorrente);
+        if (recorrente && (acao != AcaoClassificacaoEnum.CLASSIFICAR
+                || itens.stream().map(item -> YearMonth.from(item.data)).distinct().count() != itens.size())) {
+            throw new ServiceException(CatalogoMensagensApi.ERR_0137);
+        }
 
         var resultado = new ResultadoClassificacaoModel();
         for (LancamentoExtratoEntity item : itens) {
             aplicar(item, acao, pedido, idUsuario);
             resultado.quantidadeProcessada++;
         }
+        String idFixa = recorrente ? criarFixa(itens, pedido, idUsuario) : null;
         if (pedido.lembrar == null || pedido.lembrar) {
             boolean classificar = acao == AcaoClassificacaoEnum.CLASSIFICAR;
             itens.forEach(item -> regras.guardar(item, acao, classificar ? pedido.idNaturezaConta : null,
-                    classificar ? pedido.idFormaLancamento : null, null, idUsuario));
+                    classificar ? pedido.idFormaLancamento : null, idFixa, idUsuario));
         }
         return resultado;
     }
@@ -135,11 +156,7 @@ public class PendenciaExtratoService {
 
     private void lancar(LancamentoExtratoEntity item, ClassificacaoExtratoModel pedido, String idUsuario)
             throws ServiceException {
-        String descricao = pedido.descricao != null && !pedido.descricao.isBlank() ? pedido.descricao.strip()
-                : Contraparte.de(item.nome, item.descricao).nome();
-        if (descricao.isEmpty()) {
-            descricao = "Lançamento do extrato";
-        }
+        String descricao = descricao(item, pedido);
         double valor = item.valor.abs().doubleValue();
         var vinculos = new ArrayList<org.bson.conversions.Bson>();
         vinculos.add(Updates.set("idNaturezaConta", pedido.idNaturezaConta));
@@ -159,6 +176,8 @@ public class PendenciaExtratoService {
             liquidacao.dataLiquidacao = item.data.toString();
             despesas.liquidarDespesaMensal(id, liquidacao, idUsuario);
             vinculos.add(Updates.set("idDespesaMensal", id));
+            DespesaMensalEntity paga = DespesaMensalEntity.findById(oid(id));
+            vinculos.add(Updates.set("versaoLiquidacao", paga.versaoLiquidacao));
         } else {
             var nova = new ReceitaMensalEdicaoModel();
             nova.textoDescricaoReceita = descricao;
@@ -172,8 +191,55 @@ public class PendenciaExtratoService {
             liquidacao.dataLiquidacao = item.data.toString();
             receitas.liquidarReceitaMensal(id, liquidacao, idUsuario);
             vinculos.add(Updates.set("idReceitaMensal", id));
+            ReceitaMensalEntity recebida = ReceitaMensalEntity.findById(oid(id));
+            vinculos.add(Updates.set("versaoLiquidacao", recebida.versaoLiquidacao));
         }
+        vinculos.add(Updates.set("registroCriado", true));
         LancamentoExtratoEntity.mongoCollection().updateOne(Filters.eq("_id", item.id), Updates.combine(vinculos));
+    }
+
+    private static String descricao(LancamentoExtratoEntity item, ClassificacaoExtratoModel pedido) {
+        if (pedido.descricao != null && !pedido.descricao.isBlank()) {
+            return pedido.descricao.strip();
+        }
+        String nome = Contraparte.de(item.nome, item.descricao).nome();
+        return nome.isEmpty() ? "Lançamento do extrato" : nome;
+    }
+
+    /** Dia e valor vêm do lançamento mais recente. */
+    private String criarFixa(List<LancamentoExtratoEntity> itens, ClassificacaoExtratoModel pedido, String idUsuario)
+            throws ServiceException {
+        LancamentoExtratoEntity recente = itens.stream().max(Comparator.comparing(item -> item.data)).orElseThrow();
+        List<LancamentoExtratoEntity> conciliados = itens.stream()
+                .map(item -> LancamentoExtratoEntity.<LancamentoExtratoEntity>findById(item.id)).toList();
+        if (tipo(recente) == TipoLancamentoEnum.Despesa) {
+            var fixa = new DespesaFixaEdicaoModel();
+            fixa.descricaoDespesaFixa = descricao(recente, pedido);
+            fixa.diaVencimentoDespesaFixa = recente.data.getDayOfMonth();
+            fixa.valorDespesaFixa = recente.valor.abs().doubleValue();
+            fixa.idNaturezaContaDespesaFixa = pedido.idNaturezaConta;
+            fixa.idFormaLancamento = pedido.idFormaLancamento;
+            return despesas.registrarDespesaFixa(fixa, idUsuario, id -> conciliados.forEach(item -> {
+                DespesaMensalEntity.mongoCollection().updateOne(Filters.eq("_id", oid(item.idDespesaMensal)),
+                        Updates.set("idDespesaFixa", id));
+                guardarFixa(item, id);
+            })).idDespesaFixa;
+        }
+        var fixa = new ReceitaFixaEdicaoModel();
+        fixa.descricaoReceitaFixa = descricao(recente, pedido);
+        fixa.diaRecebimentoReceitaFixa = recente.data.getDayOfMonth();
+        fixa.valorReceitaFixa = recente.valor.abs().doubleValue();
+        fixa.idNaturezaContaReceitaFixa = pedido.idNaturezaConta;
+        return receitas.registrarReceitaFixa(fixa, idUsuario, id -> conciliados.forEach(item -> {
+            ReceitaMensalEntity.mongoCollection().updateOne(Filters.eq("_id", oid(item.idReceitaMensal)),
+                    Updates.set("idReceitaFixa", id));
+            guardarFixa(item, id);
+        })).idReceitaFixa;
+    }
+
+    private static void guardarFixa(LancamentoExtratoEntity item, String idFixa) {
+        LancamentoExtratoEntity.mongoCollection().updateOne(Filters.eq("_id", item.id),
+                Updates.set("idFixaCriada", idFixa));
     }
 
     static boolean mudarSituacao(LancamentoExtratoEntity item, SituacaoLancamentoExtratoEnum de,
@@ -241,7 +307,7 @@ public class PendenciaExtratoService {
         return grupo;
     }
 
-    private static PendenciasExtratoModel.Lancamento converter(LancamentoExtratoEntity item) {
+    static PendenciasExtratoModel.Lancamento converter(LancamentoExtratoEntity item) {
         var model = new PendenciasExtratoModel.Lancamento();
         model.idLancamento = item.id.toHexString();
         model.idContaCorrente = item.idContaCorrente;

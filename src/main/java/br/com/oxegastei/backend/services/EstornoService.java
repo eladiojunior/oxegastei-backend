@@ -78,6 +78,14 @@ public class EstornoService {
         notificacoes.encerrarDaOrigem(despesa ? TipoOrigemNotificacaoEnum.DESPESA_MENSAL : TipoOrigemNotificacaoEnum.RECEITA_MENSAL, id);
     }
 
+    /** Apaga um lançamento criado pela própria operação que está sendo desfeita, apesar do estorno registrado. */
+    public void excluirRevertido(String id, String usuario, boolean despesa) throws ServiceException {
+        Bson filtro = Filters.and(dono(id, usuario), Filters.ne(estado(despesa), true));
+        if (colecao(despesa).deleteOne(filtro).getDeletedCount() != 1)
+            throw new ServiceException(CatalogoMensagensApi.ERR_0059);
+        notificacoes.encerrarDaOrigem(despesa ? TipoOrigemNotificacaoEnum.DESPESA_MENSAL : TipoOrigemNotificacaoEnum.RECEITA_MENSAL, id);
+    }
+
     public void estornar(String id, String usuario, boolean despesa) throws ServiceException {
         var collection = colecao(despesa);
         Document atual = collection.find(dono(id, usuario)).first();

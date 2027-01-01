@@ -32,5 +32,7 @@ public class PendenciasExtratoModel {
         public String descricao;
         /** Há conta aguardando que este lançamento pode pagar: prefira conciliar a classificar. */
         public boolean possuiConciliacao;
+        /** Há entrada ou saída igual em outra conta própria. */
+        public boolean possuiTransferencia;
     }
 }
